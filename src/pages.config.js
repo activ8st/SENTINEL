@@ -61,6 +61,7 @@ const Platform = lazy(() => import('./pages/Platform'));
 const Manifesto = lazy(() => import('./pages/Manifesto'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Auth = lazy(() => import('./pages/Auth'));
+const Style = lazy(() => import('./pages/Style'));
 
 export const PAGES = {
     "Home": Home,
@@ -74,6 +75,7 @@ export const PAGES = {
     "Manifesto": Manifesto,
     "Contact": Contact,
     "Auth": Auth,
+    "Style": Style,
 }
 
 export const pagesConfig = {

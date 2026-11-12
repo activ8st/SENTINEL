@@ -32,7 +32,7 @@ const RouteFallback = () => (
 );
 
 const LayoutWrapper = ({ children, currentPageName }) => {
-  const marketingPages = ['LandingPage', 'Platform', 'Manifesto', 'Contact', 'Auth'];
+  const marketingPages = ['LandingPage', 'Platform', 'Manifesto', 'Contact', 'Auth', 'Style', 'style'];
   if (marketingPages.includes(currentPageName)) return <>{children}</>;
   return Layout ? <Layout currentPageName={currentPageName}>{children}</Layout> : <>{children}</>;
 };
@@ -66,9 +66,11 @@ const AuthenticatedApp = () => {
       <Route path="/Manifesto" element={<LayoutWrapper currentPageName="Manifesto"><Pages.Manifesto /></LayoutWrapper>} />
       <Route path="/Contact" element={<LayoutWrapper currentPageName="Contact"><Pages.Contact /></LayoutWrapper>} />
       <Route path="/Auth" element={<LayoutWrapper currentPageName="Auth"><Pages.Auth /></LayoutWrapper>} />
+      <Route path="/style" element={<LayoutWrapper currentPageName="Style"><Pages.Style /></LayoutWrapper>} />
+      <Route path="/Style" element={<LayoutWrapper currentPageName="Style"><Pages.Style /></LayoutWrapper>} />
 
       {Object.entries(Pages).map(([pageName, PageComponent]) => {
-        const knownPages = ['LandingPage', 'Platform', 'Manifesto', 'Contact', 'Auth', 'Home', 'Notifications', 'Profile', 'Report', 'MapView', 'IncidentDetail'];
+        const knownPages = ['LandingPage', 'Platform', 'Manifesto', 'Contact', 'Auth', 'Home', 'Notifications', 'Profile', 'Report', 'MapView', 'IncidentDetail', 'Style'];
         if (knownPages.includes(pageName)) return null;
 
         return (
