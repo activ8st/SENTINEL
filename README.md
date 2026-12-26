@@ -21,6 +21,7 @@ Il progetto è attualmente configurato in modalità **Pilota Locale** concentrat
 ## ✨ Funzionalità Principali
 
 - 🗺️ **Mappa Interattiva 3D con Mapbox GL**: Visualizzazione ad alta precisione con clustering e perimetro reale. Gli eventi con solo comune verificato restano visibili come marker approssimativi distinti (più piccoli e attenuati), mentre gli eventi con via/piazza/località verificata hanno un marker preciso.
+- 📡 **Feed, Mappa e Allerte Coerenti**: Feed, mappa e pagina allerte condividono la stessa finestra temporale (fino a 14 giorni) e gli stessi eventi del backend, inclusi quelli con posizione comunale approssimativa. La mappa si apre sulla vista nazionale e applica il filtro GPS con zoom dedicato solo quando il raggio è attivo; il contatore eventi in mappa resta allineato al feed.
 - 🧭 **Pipeline di Localizzazione**: Il backend estrae strade, piazze, località, svincoli e riferimenti espliciti dal testo degli articoli, geolocalizza solo posizioni coerenti con il comune e rilavora periodicamente gli eventi recenti ancora approssimativi per migliorarne la precisione.
 - 🧹 **Retention Notizie**: Le notizie con fonte esterna vengono rimosse automaticamente dopo 15 giorni (configurabile con `SENTINEL_MAX_NEWS_AGE_DAYS`), sia dal database sia dalle cache del frontend. I filtri temporali di feed e mappa arrivano al massimo a 14 giorni.
 - 🔗 **Fonte Cliccabile**: Ogni card del feed espone il pulsante `Fonte`, che apre l'articolo originale quando disponibile oppure la pagina di dettaglio dell'evento.

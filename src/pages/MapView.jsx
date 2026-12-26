@@ -22,6 +22,8 @@ import { hasMappableIncidentLocation, hasPreciseIncidentLocation } from '@/lib/i
 import { filterIncidents, DEFAULT_INCIDENT_FILTER_HOURS } from '@/lib/incidentFilters';
 
 const DEFAULT_LOC = { lat: 45.4642, lng: 9.1900 };
+const NATIONAL_CENTER = [42.5, 12.5];
+const NATIONAL_ZOOM = 5.0;
 const MAP_TIME_STORAGE_KEY = 'sentinelMapTimeHoursV7';
 
 const zoomForRadius = (radiusKm) => {
@@ -43,7 +45,7 @@ const TIME_WINDOWS = [
 export default function MapView() {
   const [location, setLocation] = useState(DEFAULT_LOC);
   const [userGpsActive, setUserGpsActive] = useState(false);
-  const [mapCenter, setMapCenter] = useState([42.5, 12.5]);
+  const [mapCenter, setMapCenter] = useState(NATIONAL_CENTER);
   const [activeTypes, setActiveTypes] = useState(Object.keys(TYPE_CONFIG));
   const [selectedHours, setSelectedHours] = useState(() => {
     const saved = Number(localStorage.getItem(MAP_TIME_STORAGE_KEY));
@@ -69,6 +71,8 @@ export default function MapView() {
     localStorage.setItem(MAP_TIME_STORAGE_KEY, String(selectedHours));
   }, [selectedHours]);
 
+  const radiusFilterActive = useRadius && userGpsActive;
+
   // 1. Instant High-Accuracy GPS Triangulation
   useEffect(() => {
     if (!navigator.geolocation) return;
@@ -78,7 +82,6 @@ export default function MapView() {
         const userLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setLocation(userLoc);
         setUserGpsActive(true);
-        setMapCenter([userLoc.lat, userLoc.lng]);
       },
       (err) => {
         console.warn("GPS Location error fallback:", err);
@@ -86,6 +89,16 @@ export default function MapView() {
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
     );
   }, []);
+
+  // Keep the map aligned with the active mode: national overview unless the
+  // user explicitly enables the GPS radius filter.
+  useEffect(() => {
+    if (radiusFilterActive) {
+      setMapCenter([location.lat, location.lng]);
+    } else {
+      setMapCenter(NATIONAL_CENTER);
+    }
+  }, [radiusFilterActive, location]);
 
   // Live Query from TanStack Query
   const { data: rawLiveIncidents = [], refetch, isFetching } = useQuery({
@@ -136,25 +149,25 @@ export default function MapView() {
   };
 
   const handleRecenterUser = () => {
-    if (userGpsActive && location) {
+    if (radiusFilterActive) {
       setMapCenter([location.lat, location.lng]);
-    } else if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition((pos) => {
-        const userLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        setLocation(userLoc);
-        setUserGpsActive(true);
-        setMapCenter([userLoc.lat, userLoc.lng]);
-      });
+    } else {
+      setMapCenter(NATIONAL_CENTER);
     }
+  };
+
+  const resetFilters = () => {
+    setActiveTypes(Object.keys(TYPE_CONFIG));
+    setSelectedHours(DEFAULT_INCIDENT_FILTER_HOURS);
+    setUseRadius(false);
+    setRadius(MIN_AREA_RADIUS_KM);
   };
 
   const categoryFiltersCount = Object.keys(TYPE_CONFIG).length - activeTypes.length;
   const hasActiveFilters = categoryFiltersCount > 0 || useRadius || selectedHours !== DEFAULT_INCIDENT_FILTER_HOURS;
   const approximateCount = mappedIncidents.length - preciseIncidentsCount;
   const unmappedCount = filteredIncidents.length - mappedIncidents.length;
-  const mapZoom = userGpsActive
-    ? (useRadius ? zoomForRadius(radius) : zoomForRadius(1))
-    : 6;
+  const mapZoom = radiusFilterActive ? zoomForRadius(radius) : NATIONAL_ZOOM;
 
   return (
     <div style={{ position: 'relative', width: '100%', height: 'calc(100vh - 64px)', minHeight: '500px' }} className="bg-[#05070a] overflow-hidden">
@@ -166,10 +179,11 @@ export default function MapView() {
         <div className="pointer-events-auto flex items-center gap-2 bg-[#0d1017]/90 backdrop-blur-md p-1.5 px-3 rounded-full border border-white/15 shadow-2xl">
           <button
             onClick={handleRecenterUser}
+            title={radiusFilterActive ? 'Centra sulla tua zona' : 'Mostra tutti gli eventi sulla mappa'}
             className="flex items-center gap-1.5 text-xs font-bold text-[#10b981] hover:text-emerald-300 transition-colors"
           >
-            <Navigation className="w-3.5 h-3.5 fill-current animate-pulse" />
-            <span>{userGpsActive ? 'La tua Posizione' : 'GPS Italia'}</span>
+            <Navigation className="w-3.5 h-3.5 fill-current" />
+            <span>{radiusFilterActive ? 'La tua zona' : 'Tutta Italia'}</span>
           </button>
           
           <span className="text-white/20">•</span>
@@ -215,6 +229,38 @@ export default function MapView() {
 
       </div>
 
+      {/* 1b. Map cohesion status / empty-filter hint */}
+      {mappedIncidents.length > 0 ? (
+        <div className="pointer-events-none absolute left-1/2 top-[4.25rem] z-20 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/10 bg-[#0d1017]/85 px-3 py-1 text-[11px] font-bold text-white/75 shadow-xl backdrop-blur-md">
+          {mappedIncidents.length} eventi sulla mappa
+          {approximateCount > 0 && (
+            <span className="text-amber-300"> · {approximateCount} approssimativi</span>
+          )}
+        </div>
+      ) : (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-4 pt-24">
+          <div className="pointer-events-auto max-w-xs rounded-2xl border border-white/10 bg-[#0d1017]/95 p-4 text-center shadow-2xl backdrop-blur-md">
+            <p className="text-sm font-bold text-white">
+              {filteredIncidents.length === 0
+                ? 'Nessun evento nel filtro attuale'
+                : 'Nessun evento con coordinate sulla mappa'}
+            </p>
+            <p className="mt-1 text-xs text-white/50">
+              {filteredIncidents.length === 0
+                ? 'Modifica l’intervallo temporale o i filtri per allineare mappa e feed.'
+                : 'Gli eventi presenti nel feed non hanno coordinate disponibili.'}
+            </p>
+            <Button
+              size="sm"
+              onClick={resetFilters}
+              className="mt-3 h-8 rounded-full bg-[#10b981] px-4 text-xs font-bold text-black hover:bg-emerald-400"
+            >
+              Mostra tutti gli eventi
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* 2. Full-Screen 3D Map View Container */}
       <div style={{ width: '100%', height: '100%', minHeight: '500px' }}>
         <IncidentMap
@@ -222,9 +268,9 @@ export default function MapView() {
           center={mapCenter}
           userLocation={userGpsActive ? location : null}
           zoom={mapZoom}
-          showRadius={useRadius && userGpsActive}
+          showRadius={radiusFilterActive}
           radiusKm={radius}
-          frameUserRadius
+          frameUserRadius={radiusFilterActive}
           height="100%"
           onIncidentClick={(inc) => {
             setSelectedIncident(inc);
@@ -265,11 +311,7 @@ export default function MapView() {
               <span>Filtri Mappa 3D</span>
               <button
                 type="button"
-                onClick={() => {
-                  setActiveTypes(Object.keys(TYPE_CONFIG));
-                  setUseRadius(false);
-                  setRadius(1);
-                }}
+                onClick={resetFilters}
                 className="min-h-9 rounded-md px-3 text-xs font-bold text-[#10b981] hover:bg-[#10b981]/10"
               >
                 Resetta

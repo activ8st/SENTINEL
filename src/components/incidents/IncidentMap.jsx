@@ -219,20 +219,6 @@ export default function IncidentMap({
     bearing: -15
   });
 
-  // Automatically fly map camera with fixed 3D tilt
-  useEffect(() => {
-    if (userLocation && mapRef.current) {
-      mapRef.current.flyTo({
-        center: [userLocation.lng, userLocation.lat],
-        zoom,
-        pitch: 48,
-        bearing: -15,
-        duration: 1800,
-        essential: true
-      });
-    }
-  }, [userLocation, zoom]);
-
   useEffect(() => {
     if (center && mapRef.current) {
       const targetLat = center[0];
@@ -248,8 +234,9 @@ export default function IncidentMap({
   }, [center, zoom]);
 
   useEffect(() => {
-    if (!mapLoaded || !frameUserRadius || !userLocation || !mapRef.current) return;
-    const circle = createRadiusCircle(userLocation, showRadius ? radiusKm : 1);
+    if (!mapLoaded || !frameUserRadius || !showRadius || !userLocation || !mapRef.current) return;
+    const circle = createRadiusCircle(userLocation, radiusKm);
+    if (!circle) return;
     const points = circle.geometry.coordinates[0];
     const lngs = points.map(point => point[0]);
     const lats = points.map(point => point[1]);

@@ -1,8 +1,16 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { createPageUrl } from '@/utils';
 import { Home, Map, Plus, Bell, User } from 'lucide-react';
-import { MOCK_INCIDENTS } from '@/components/data/mockData';
+import { getPersistentIncidents, syncSentinelFeedsPermanently } from '@/lib/liveSyncEngine';
+import { filterIncidents } from '@/lib/incidentFilters';
+import {
+  ALERT_STATE_EVENT,
+  READ_IDS_KEY,
+  loadDismissedSet,
+  loadIdSet,
+} from '@/lib/alertState';
 
 const navItems = [
   { name: 'Feed',     icon: Home,  page: 'Home' },
@@ -14,7 +22,33 @@ const navItems = [
 
 export default function BottomNav() {
   const location = useLocation();
-  const unreadCount = MOCK_INCIDENTS.filter(i => i.severity === 'critical' || i.severity === 'high').length;
+  const [alertStateVersion, setAlertStateVersion] = useState(0);
+  const { data: incidents = [] } = useQuery({
+    queryKey: ['incidents-live'],
+    queryFn: syncSentinelFeedsPermanently,
+    initialData: () => getPersistentIncidents(),
+    staleTime: 15000,
+  });
+
+  useEffect(() => {
+    const refresh = () => setAlertStateVersion(version => version + 1);
+    window.addEventListener(ALERT_STATE_EVENT, refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener(ALERT_STATE_EVENT, refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
+
+  const unreadCount = useMemo(() => {
+    const readIds = loadIdSet(READ_IDS_KEY);
+    const dismissedIds = loadDismissedSet();
+    return filterIncidents(incidents, {})
+      .filter(incident => (
+        !readIds.has(String(incident.id))
+        && !dismissedIds.has(String(incident.id))
+      )).length;
+  }, [incidents, alertStateVersion, location.pathname]);
 
   const isActive = (page) => location.pathname.toLowerCase().includes(page.toLowerCase());
 

@@ -1,5 +1,5 @@
 import { normalizeIncidentType, TYPE_CONFIG } from '@/components/data/mockData';
-import { hasPreciseIncidentLocation } from '@/lib/incidentLocation';
+import { hasMappableIncidentLocation } from '@/lib/incidentLocation';
 
 const CATEGORY_PRIORITY = ['crime', 'fire', 'accident', 'weather', 'medical', 'traffic', 'suspicious'];
 export const MAX_INCIDENT_FILTER_HOURS = 14 * 24;
@@ -125,7 +125,7 @@ export const incidentTimestamp = incident => {
 };
 
 export const incidentDistance = (incident, userLocation) => {
-  if (!userLocation || !hasPreciseIncidentLocation(incident)) return null;
+  if (!userLocation || !hasMappableIncidentLocation(incident)) return null;
   const lat1 = Number(userLocation.lat);
   const lon1 = Number(userLocation.lng);
   const lat2 = Number(incident.latitude);

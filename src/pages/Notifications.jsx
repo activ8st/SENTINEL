@@ -11,6 +11,14 @@ import {
 import { TYPE_CONFIG } from '@/components/data/mockData';
 import { getPersistentIncidents, syncSentinelFeedsPermanently } from '@/lib/liveSyncEngine';
 import {
+  READ_IDS_KEY,
+  clearLegacyDismissedState,
+  loadDismissedSet,
+  loadIdSet,
+  saveDismissedSet,
+  saveIdSet,
+} from '@/lib/alertState';
+import {
   MAX_AREA_RADIUS_KM,
   MIN_AREA_RADIUS_KM,
   loadAreaFilter,
@@ -33,19 +41,13 @@ export default function Notifications() {
   const [radius, setRadius] = useState(() => loadAreaFilter().radius);
   const [isGeofenceExpanded, setIsGeofenceExpanded] = useState(false);
 
-  const [readIds, setReadIdsState] = useState(() => {
-    try {
-      const saved = localStorage.getItem('sentinel_read_ids');
-      return saved ? new Set(JSON.parse(saved)) : new Set();
-    } catch { return new Set(); }
-  });
+  const [readIds, setReadIdsState] = useState(() => loadIdSet(READ_IDS_KEY));
+  const [dismissed, setDismissedState] = useState(() => loadDismissedSet());
 
-  const [dismissed, setDismissedState] = useState(() => {
-    try {
-      const saved = localStorage.getItem('sentinel_dismissed_ids');
-      return saved ? new Set(JSON.parse(saved)) : new Set();
-    } catch { return new Set(); }
-  });
+  useEffect(() => {
+    // Older versions persisted "clear all" forever in localStorage, hiding the whole feed.
+    clearLegacyDismissedState();
+  }, []);
 
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(
@@ -70,17 +72,17 @@ export default function Notifications() {
   const setReadIds = (newSet) => {
     const updatedSet = typeof newSet === 'function' ? newSet(readIds) : newSet;
     setReadIdsState(updatedSet);
-    localStorage.setItem('sentinel_read_ids', JSON.stringify([...updatedSet]));
+    saveIdSet(READ_IDS_KEY, updatedSet);
   };
 
   const setDismissed = (newSet) => {
     const updatedSet = typeof newSet === 'function' ? newSet(dismissed) : newSet;
     setDismissedState(updatedSet);
-    localStorage.setItem('sentinel_dismissed_ids', JSON.stringify([...updatedSet]));
+    saveDismissedSet(updatedSet);
   };
 
   // Query for incidents with persistent storage fallback
-  const { data: fetchedAlerts = getPersistentIncidents() } = useQuery({
+  const { data: fetchedAlerts = [] } = useQuery({
     queryKey: ['incidents-live'],
     queryFn: async () => {
       return syncSentinelFeedsPermanently();
@@ -96,13 +98,12 @@ export default function Notifications() {
     const result = [];
 
     const enriched = filterIncidents(
-      fetchedAlerts.filter(i => i && i.id && !dismissed.has(i.id)),
+      fetchedAlerts.filter(i => i && i.id && !dismissed.has(String(i.id))),
       {
         useRadius,
         radius,
         userLocation: location,
         hasUserLocation,
-        requirePreciseLocation: true,
       }
     );
 
@@ -119,14 +120,14 @@ export default function Notifications() {
   }, [fetchedAlerts, dismissed, location, useRadius, hasUserLocation, radius]);
 
   const unreadCount = useMemo(() =>
-    processedAlerts.filter(i => !readIds.has(i.id)).length,
+    processedAlerts.filter(i => !readIds.has(String(i.id))).length,
     [processedAlerts, readIds]
   );
 
-  const markRead = (id) => setReadIds(prev => new Set([...prev, id]));
-  const markAllRead = () => setReadIds(new Set(processedAlerts.map(i => i.id)));
+  const markRead = (id) => setReadIds(prev => new Set([...prev].map(String).concat(String(id))));
+  const markAllRead = () => setReadIds(new Set(processedAlerts.map(i => String(i.id))));
   const clearAll = () => {
-    setDismissed(new Set(fetchedAlerts.map(i => i.id)));
+    setDismissed(new Set(fetchedAlerts.map(i => String(i.id))));
     setReadIds(new Set());
   };
 
@@ -374,7 +375,7 @@ export default function Notifications() {
                       >
                         <NotificationCard
                           incident={inc}
-                          isRead={readIds.has(inc.id)}
+                          isRead={readIds.has(String(inc.id))}
                           onMarkRead={markRead}
                           typeConfig={TYPE_CONFIG[inc.type]}
                         />
@@ -412,7 +413,7 @@ export default function Notifications() {
                         >
                           <NotificationCard
                             incident={inc}
-                            isRead={readIds.has(inc.id)}
+                            isRead={readIds.has(String(inc.id))}
                             onMarkRead={markRead}
                             typeConfig={TYPE_CONFIG[inc.type]}
                           />

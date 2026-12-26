@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ShieldAlert,
   ShieldCheck,
+  ChevronRight,
   Flame,
   Car,
   HeartPulse,
