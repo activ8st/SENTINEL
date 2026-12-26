@@ -18,10 +18,11 @@ import {
   saveAreaFilter,
   subscribeAreaFilter,
 } from '@/lib/areaFilter';
-import { hasPreciseIncidentLocation } from '@/lib/incidentLocation';
-import { filterIncidents } from '@/lib/incidentFilters';
+import { hasMappableIncidentLocation, hasPreciseIncidentLocation } from '@/lib/incidentLocation';
+import { filterIncidents, DEFAULT_INCIDENT_FILTER_HOURS } from '@/lib/incidentFilters';
 
 const DEFAULT_LOC = { lat: 45.4642, lng: 9.1900 };
+const MAP_TIME_STORAGE_KEY = 'sentinelMapTimeHoursV7';
 
 const zoomForRadius = (radiusKm) => {
   const safeRadius = Math.max(1, Number(radiusKm) || 1);
@@ -33,7 +34,7 @@ const TIME_WINDOWS = [
     hours: (index + 1) * 3,
     label: `Ultime ${(index + 1) * 3} ore`,
   })),
-  ...Array.from({ length: 29 }, (_, index) => ({
+  ...Array.from({ length: 13 }, (_, index) => ({
     hours: (index + 2) * 24,
     label: `Ultimi ${index + 2} giorni`,
   })),
@@ -45,8 +46,8 @@ export default function MapView() {
   const [mapCenter, setMapCenter] = useState([42.5, 12.5]);
   const [activeTypes, setActiveTypes] = useState(Object.keys(TYPE_CONFIG));
   const [selectedHours, setSelectedHours] = useState(() => {
-    const saved = Number(localStorage.getItem('sentinelMapTimeHoursV6'));
-    return TIME_WINDOWS.some(window => window.hours === saved) ? saved : 720;
+    const saved = Number(localStorage.getItem(MAP_TIME_STORAGE_KEY));
+    return TIME_WINDOWS.some(window => window.hours === saved) ? saved : DEFAULT_INCIDENT_FILTER_HOURS;
   });
   const [radius, setRadius] = useState(() => loadAreaFilter().radius);
   const [useRadius, setUseRadius] = useState(() => loadAreaFilter().enabled);
@@ -65,7 +66,7 @@ export default function MapView() {
   }), []);
 
   useEffect(() => {
-    localStorage.setItem('sentinelMapTimeHoursV6', String(selectedHours));
+    localStorage.setItem(MAP_TIME_STORAGE_KEY, String(selectedHours));
   }, [selectedHours]);
 
   // 1. Instant High-Accuracy GPS Triangulation
@@ -114,8 +115,12 @@ export default function MapView() {
   }, [baseIncidents, activeTypes, selectedHours, useRadius, radius, location, userGpsActive]);
 
   const mappedIncidents = useMemo(
-    () => filteredIncidents.filter(hasPreciseIncidentLocation),
+    () => filteredIncidents.filter(hasMappableIncidentLocation),
     [filteredIncidents]
+  );
+  const preciseIncidentsCount = useMemo(
+    () => mappedIncidents.filter(hasPreciseIncidentLocation).length,
+    [mappedIncidents]
   );
 
   useEffect(() => {
@@ -144,7 +149,8 @@ export default function MapView() {
   };
 
   const categoryFiltersCount = Object.keys(TYPE_CONFIG).length - activeTypes.length;
-  const hasActiveFilters = categoryFiltersCount > 0 || useRadius || selectedHours !== 720;
+  const hasActiveFilters = categoryFiltersCount > 0 || useRadius || selectedHours !== DEFAULT_INCIDENT_FILTER_HOURS;
+  const approximateCount = mappedIncidents.length - preciseIncidentsCount;
   const unmappedCount = filteredIncidents.length - mappedIncidents.length;
   const mapZoom = userGpsActive
     ? (useRadius ? zoomForRadius(radius) : zoomForRadius(1))
@@ -274,7 +280,10 @@ export default function MapView() {
           <div className="py-4 space-y-6">
             <div className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-white/60">
               <span className="font-bold text-white">{mappedIncidents.length}</span> eventi visibili sulla mappa
-              {unmappedCount > 0 && <span> · {unmappedCount} presenti nel feed senza coordinate precise</span>}
+              {approximateCount > 0 && (
+                <span> · <span className="font-bold text-amber-300">{approximateCount}</span> con posizione comunale approssimativa</span>
+              )}
+              {unmappedCount > 0 && <span> · {unmappedCount} senza coordinate</span>}
             </div>
             <div>
               <button

@@ -15,6 +15,7 @@ import { fetchApiIncidentById } from '@/lib/sentinelApi';
 import { queryClientInstance } from '@/lib/query-client';
 import { formatDistanceToNow } from 'date-fns';
 import { it } from 'date-fns/locale';
+import { incidentSourceUrl, isHttpUrl } from '@/lib/incidentSource';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
@@ -168,7 +169,10 @@ export default function IncidentDetail() {
   const status = STATUS_CONFIG[incident.status] || STATUS_CONFIG.active;
   const timeline = generateTimeline(incident);
   const sectionCard = 'rounded-2xl border border-gray-200 dark:border-white/8 bg-white dark:bg-gray-900 shadow-sm';
-  const sourceLinks = Array.isArray(incident.media_urls) ? incident.media_urls.filter(Boolean) : [];
+  const sourceLinks = [...new Set([
+    incidentSourceUrl(incident),
+    ...(Array.isArray(incident.media_urls) ? incident.media_urls : []),
+  ].filter(isHttpUrl))];
 
   return (
     <div className="min-h-screen bg-transparent pb-8" role="main" aria-labelledby="incident-title">

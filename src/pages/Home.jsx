@@ -6,20 +6,19 @@ import { RefreshCw, ChevronDown, Radio, ShieldCheck, Sparkles, Clock3, MapPin } 
 import ReportIncidentModal from '@/components/incidents/ReportIncidentModal';
 import { syncSentinelFeedsPermanently, getPersistentIncidents } from '@/lib/liveSyncEngine';
 import { loadAreaFilter, subscribeAreaFilter } from '@/lib/areaFilter';
-import { filterIncidents } from '@/lib/incidentFilters';
+import { filterIncidents, DEFAULT_INCIDENT_FILTER_HOURS } from '@/lib/incidentFilters';
 
 const DEFAULT_LOC = { lat: 45.4642, lng: 9.1900 };
 
 const TIME_WINDOWS = [
-  { hours: 0, label: 'Tutti gli eventi disponibili' },
   ...Array.from({ length: 8 }, (_, index) => ({ hours: (index + 1) * 3, label: `Ultime ${(index + 1) * 3} ore` })),
-  ...Array.from({ length: 29 }, (_, index) => ({ hours: (index + 2) * 24, label: `Ultimi ${index + 2} giorni` })),
+  ...Array.from({ length: 13 }, (_, index) => ({ hours: (index + 2) * 24, label: `Ultimi ${index + 2} giorni` })),
 ];
 
 export default function Home() {
   const [userLocation, setUserLocation] = useState(DEFAULT_LOC);
   const [hasUserLocation, setHasUserLocation] = useState(false);
-  const [selectedHours, setSelectedHours] = useState(0);
+  const [selectedHours, setSelectedHours] = useState(DEFAULT_INCIDENT_FILTER_HOURS);
   const [sortMode, setSortMode] = useState(() => localStorage.getItem('sentinelFeedSort') === 'distance' ? 'distance' : 'recent');
   const [radius, setRadius] = useState(() => loadAreaFilter().radius);
   const [useRadius, setUseRadius] = useState(() => loadAreaFilter().enabled);

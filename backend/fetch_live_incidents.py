@@ -52,9 +52,11 @@ from backend.incident_enrichment import (  # noqa: E402
     resolve_incident,
 )
 from backend.models import Base, Incident, Media, User  # noqa: E402
+from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
 from backend.event_time import extract_event_time
 from backend.location_resolver import resolve_text_location
+from backend.retention import MAX_NEWS_AGE
 
 
 USER_AGENT = "SentinelLocalBot/1.0 (+local development; contact: localhost)"
@@ -68,7 +70,6 @@ MAX_ARTICLE_ENRICHMENTS_PER_REFRESH = max(
     int(os.getenv("SENTINEL_ARTICLE_ENRICHMENT_BATCH", "120")),
 )
 GEOCODE_DELAY_SECONDS = 1.1
-MAX_NEWS_AGE = dt.timedelta(days=30)
 try:
     ITALY_TIMEZONE = ZoneInfo("Europe/Rome")
 except ZoneInfoNotFoundError:
@@ -245,7 +246,7 @@ class Source:
 
 
 def google_news_url(query: str) -> str:
-    encoded_query = urllib.parse.quote_plus(f"{query} when:30d")
+    encoded_query = urllib.parse.quote_plus(f"{query} when:14d")
     return f"https://news.google.com/rss/search?q={encoded_query}&hl=it&gl=IT&ceid=IT:it"
 
 
@@ -291,85 +292,85 @@ SOURCES = [
     Source("polizia-stato", "https://www.poliziadistato.it/rss", "institutional", "crime"),
     Source(
         "google-news-carabinieri",
-        "https://news.google.com/rss/search?q=(carabinieri%20OR%20polizia)%20arresto%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(carabinieri%20OR%20polizia)%20arresto%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "crime",
     ),
     Source(
         "google-news-meteo",
-        "https://news.google.com/rss/search?q=allerta%20meteo%20Italia%20protezione%20civile%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=allerta%20meteo%20Italia%20protezione%20civile%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "weather",
     ),
     Source(
         "google-news-vigili-fuoco",
-        "https://news.google.com/rss/search?q=vigili%20del%20fuoco%20incendio%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=vigili%20del%20fuoco%20incendio%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "fire",
     ),
     Source(
         "google-news-ministeri",
-        "https://news.google.com/rss/search?q=ministero%20interno%20protezione%20civile%20sicurezza%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=ministero%20interno%20protezione%20civile%20sicurezza%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "other",
     ),
     Source(
         "google-news-incidenti",
-        "https://news.google.com/rss/search?q=incidente%20stradale%20feriti%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=incidente%20stradale%20feriti%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "accident",
     ),
     Source(
         "google-news-incendi-boschivi",
-        "https://news.google.com/rss/search?q=(incendio%20boschivo%20OR%20fiamme%20OR%20rogo)%20Italia%20vigili%20fuoco%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(incendio%20boschivo%20OR%20fiamme%20OR%20rogo)%20Italia%20vigili%20fuoco%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "aggregated",
         "fire",
     ),
     Source(
         "google-news-copernicus-firms",
-        "https://news.google.com/rss/search?q=(Copernicus%20OR%20NASA%20FIRMS%20OR%20EFFIS)%20incendi%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Copernicus%20OR%20NASA%20FIRMS%20OR%20EFFIS)%20incendi%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "aggregated",
         "fire",
     ),
     Source(
         "google-news-arpa-meteo",
-        "https://news.google.com/rss/search?q=(ARPA%20OR%20MeteoAlarm%20OR%20Protezione%20Civile)%20allerta%20meteo%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(ARPA%20OR%20MeteoAlarm%20OR%20Protezione%20Civile)%20allerta%20meteo%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "aggregated",
         "weather",
     ),
     Source(
         "google-news-traffico",
-        "https://news.google.com/rss/search?q=(ANAS%20OR%20Autostrade%20OR%20CCISS%20OR%20Viaggiare%20Informati)%20traffico%20incidente%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(ANAS%20OR%20Autostrade%20OR%20CCISS%20OR%20Viaggiare%20Informati)%20traffico%20incidente%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "aggregated",
         "traffic",
     ),
     Source(
         "google-news-rapine-aggressioni",
-        "https://news.google.com/rss/search?q=(rapina%20OR%20aggressione%20OR%20rissa%20OR%20accoltellamento%20OR%20sparatoria)%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(rapina%20OR%20aggressione%20OR%20rissa%20OR%20accoltellamento%20OR%20sparatoria)%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "crime",
     ),
     Source(
         "google-news-questure-prefetture",
-        "https://news.google.com/rss/search?q=(questura%20OR%20prefettura%20OR%20guardia%20di%20finanza%20OR%20polizia%20locale)%20comunicato%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(questura%20OR%20prefettura%20OR%20guardia%20di%20finanza%20OR%20polizia%20locale)%20comunicato%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "institutional",
         "crime",
     ),
     Source(
         "google-news-medical",
-        "https://news.google.com/rss/search?q=(118%20OR%20Croce%20Rossa%20OR%20ASL%20OR%20Ministero%20Salute)%20emergenza%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(118%20OR%20Croce%20Rossa%20OR%20ASL%20OR%20Ministero%20Salute)%20emergenza%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "aggregated",
         "medical",
     ),
     Source(
         "google-news-disastri",
-        "https://news.google.com/rss/search?q=(INGV%20OR%20terremoto%20OR%20frana%20OR%20alluvione%20OR%20GDACS%20OR%20EMSC)%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(INGV%20OR%20terremoto%20OR%20frana%20OR%20alluvione%20OR%20GDACS%20OR%20EMSC)%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "aggregated",
         "weather",
     ),
     Source(
         "google-news-social-public",
-        "https://news.google.com/rss/search?q=(Telegram%20OR%20Facebook%20OR%20Instagram%20OR%20X)%20segnalazione%20incendio%20incidente%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Telegram%20OR%20Facebook%20OR%20Instagram%20OR%20X)%20segnalazione%20incendio%20incidente%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "social-public",
         "suspicious",
     ),
@@ -378,97 +379,97 @@ SOURCES = [
 SOURCES.extend([
     Source(
         "google-news-effis-copernicus-nasa",
-        "https://news.google.com/rss/search?q=(EFFIS%20OR%20Copernicus%20Emergency%20OR%20NASA%20FIRMS%20OR%20Sentinel%20Hub%20OR%20NOAA)%20Italia%20incendio%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(EFFIS%20OR%20Copernicus%20Emergency%20OR%20NASA%20FIRMS%20OR%20Sentinel%20Hub%20OR%20NOAA)%20Italia%20incendio%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "aggregated",
         "fire",
     ),
     Source(
         "google-news-meteo-europa",
-        "https://news.google.com/rss/search?q=(MeteoAlarm%20OR%20Copernicus%20Atmosphere%20OR%20ECMWF%20OR%20Open-Meteo%20OR%20Meteostat)%20Italia%20allerta%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(MeteoAlarm%20OR%20Copernicus%20Atmosphere%20OR%20ECMWF%20OR%20Open-Meteo%20OR%20Meteostat)%20Italia%20allerta%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "aggregated",
         "weather",
     ),
     Source(
         "google-news-arpa-regioni",
-        "https://news.google.com/rss/search?q=(ARPA%20Lombardia%20OR%20ARPA%20Veneto%20OR%20ARPA%20Piemonte%20OR%20ARPA%20Emilia%20OR%20ARPA%20Toscana%20OR%20ARPA%20Liguria%20OR%20ARPA%20Lazio)%20allerta%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(ARPA%20Lombardia%20OR%20ARPA%20Veneto%20OR%20ARPA%20Piemonte%20OR%20ARPA%20Emilia%20OR%20ARPA%20Toscana%20OR%20ARPA%20Liguria%20OR%20ARPA%20Lazio)%20allerta%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "institutional",
         "weather",
     ),
     Source(
         "google-news-traffico-provider",
-        "https://news.google.com/rss/search?q=(TomTom%20OR%20HERE%20Traffic%20OR%20Waze%20OR%20DATEX%20II%20OR%20INRIX%20OR%20Bing%20Maps)%20traffico%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(TomTom%20OR%20HERE%20Traffic%20OR%20Waze%20OR%20DATEX%20II%20OR%20INRIX%20OR%20Bing%20Maps)%20traffico%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "aggregated",
         "traffic",
     ),
     Source(
         "google-news-strade-ufficiali",
-        "https://news.google.com/rss/search?q=(ANAS%20OR%20Autostrade%20per%20l'Italia%20OR%20CCISS%20OR%20Viaggiare%20Informati)%20incidente%20traffico%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(ANAS%20OR%20Autostrade%20per%20l'Italia%20OR%20CCISS%20OR%20Viaggiare%20Informati)%20incidente%20traffico%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "institutional",
         "traffic",
     ),
     Source(
         "google-news-giornali-nazionali-crimini",
-        "https://news.google.com/rss/search?q=(ANSA%20OR%20AGI%20OR%20Adnkronos%20OR%20Repubblica%20OR%20Corriere%20OR%20Sole%2024%20Ore%20OR%20SkyTG24%20OR%20TGCOM24)%20(rapina%20OR%20furto%20OR%20aggressione%20OR%20omicidio%20OR%20sparatoria)%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(ANSA%20OR%20AGI%20OR%20Adnkronos%20OR%20Repubblica%20OR%20Corriere%20OR%20Sole%2024%20Ore%20OR%20SkyTG24%20OR%20TGCOM24)%20(rapina%20OR%20furto%20OR%20aggressione%20OR%20omicidio%20OR%20sparatoria)%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "crime",
     ),
     Source(
         "google-news-giornali-locali-crimini",
-        "https://news.google.com/rss/search?q=(Messaggero%20OR%20Mattino%20OR%20Resto%20del%20Carlino%20OR%20Gazzetta%20di%20Parma%20OR%20Tirreno%20OR%20Nazione%20OR%20Today)%20(rapina%20OR%20furto%20OR%20rissa%20OR%20accoltellamento)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Messaggero%20OR%20Mattino%20OR%20Resto%20del%20Carlino%20OR%20Gazzetta%20di%20Parma%20OR%20Tirreno%20OR%20Nazione%20OR%20Today)%20(rapina%20OR%20furto%20OR%20rissa%20OR%20accoltellamento)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "crime",
     ),
     Source(
         "google-news-forze-ordine-comunicati",
-        "https://news.google.com/rss/search?q=(Questura%20OR%20Prefettura%20OR%20Carabinieri%20OR%20Guardia%20di%20Finanza%20OR%20Polizia%20Locale%20OR%20Ministero%20Interno)%20(comunicato%20OR%20arresto%20OR%20denuncia)%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Questura%20OR%20Prefettura%20OR%20Carabinieri%20OR%20Guardia%20di%20Finanza%20OR%20Polizia%20Locale%20OR%20Ministero%20Interno)%20(comunicato%20OR%20arresto%20OR%20denuncia)%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "institutional",
         "crime",
     ),
     Source(
         "google-news-salute-emergenze",
-        "https://news.google.com/rss/search?q=(Croce%20Rossa%20OR%20118%20OR%20ASL%20OR%20ATS%20OR%20Ministero%20Salute%20OR%20WHO%20OR%20ECDC)%20(emergenza%20OR%20allerta%20OR%20ricoverati)%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Croce%20Rossa%20OR%20118%20OR%20ASL%20OR%20ATS%20OR%20Ministero%20Salute%20OR%20WHO%20OR%20ECDC)%20(emergenza%20OR%20allerta%20OR%20ricoverati)%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "aggregated",
         "medical",
     ),
     Source(
         "google-news-disastri-internazionali",
-        "https://news.google.com/rss/search?q=(USGS%20OR%20EMSC%20OR%20INGV%20OR%20GDACS%20OR%20FloodHub%20OR%20Copernicus)%20(terremoto%20OR%20alluvione%20OR%20frana)%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(USGS%20OR%20EMSC%20OR%20INGV%20OR%20GDACS%20OR%20FloodHub%20OR%20Copernicus)%20(terremoto%20OR%20alluvione%20OR%20frana)%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "aggregated",
         "weather",
     ),
     Source(
         "google-news-webcam-infrastrutture",
-        "https://news.google.com/rss/search?q=(webcam%20OR%20ANAS%20OR%20Autostrade%20OR%20webcam%20meteo%20OR%20webcam%20sciistiche)%20(incendio%20OR%20neve%20OR%20traffico%20OR%20maltempo)%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(webcam%20OR%20ANAS%20OR%20Autostrade%20OR%20webcam%20meteo%20OR%20webcam%20sciistiche)%20(incendio%20OR%20neve%20OR%20traffico%20OR%20maltempo)%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "aggregated",
         "traffic",
     ),
     Source(
         "google-news-sicilia-cronaca",
-        "https://news.google.com/rss/search?q=(PalermoToday%20OR%20CataniaToday%20OR%20MessinaToday%20OR%20RagusaNews%20OR%20SiracusaNews%20OR%20LiveSicilia%20OR%20Giornale%20di%20Sicilia%20OR%20La%20Sicilia)%20(incidente%20OR%20incendio%20OR%20rapina%20OR%20aggressione%20OR%20maltempo)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(PalermoToday%20OR%20CataniaToday%20OR%20MessinaToday%20OR%20RagusaNews%20OR%20SiracusaNews%20OR%20LiveSicilia%20OR%20Giornale%20di%20Sicilia%20OR%20La%20Sicilia)%20(incidente%20OR%20incendio%20OR%20rapina%20OR%20aggressione%20OR%20maltempo)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "other",
     ),
     Source(
         "google-news-sardegna-cronaca",
-        "https://news.google.com/rss/search?q=(CagliariToday%20OR%20SassariNotizie%20OR%20Unione%20Sarda%20OR%20La%20Nuova%20Sardegna%20OR%20SardegnaLive)%20(incidente%20OR%20incendio%20OR%20rapina%20OR%20aggressione%20OR%20maltempo)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(CagliariToday%20OR%20SassariNotizie%20OR%20Unione%20Sarda%20OR%20La%20Nuova%20Sardegna%20OR%20SardegnaLive)%20(incidente%20OR%20incendio%20OR%20rapina%20OR%20aggressione%20OR%20maltempo)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "other",
     ),
     Source(
         "google-news-sud-piccoli-comuni",
-        "https://news.google.com/rss/search?q=(Calabria%20OR%20Basilicata%20OR%20Molise%20OR%20Abruzzo%20OR%20Puglia)%20(comune%20OR%20provincia)%20(incidente%20OR%20incendio%20OR%20rapina%20OR%20maltempo)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Calabria%20OR%20Basilicata%20OR%20Molise%20OR%20Abruzzo%20OR%20Puglia)%20(comune%20OR%20provincia)%20(incidente%20OR%20incendio%20OR%20rapina%20OR%20maltempo)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "other",
     ),
     Source(
         "google-news-isole-incendi-meteo",
-        "https://news.google.com/rss/search?q=(Sardegna%20OR%20Sicilia)%20(incendio%20boschivo%20OR%20allerta%20meteo%20OR%20frana%20OR%20alluvione%20OR%20protezione%20civile)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Sardegna%20OR%20Sicilia)%20(incendio%20boschivo%20OR%20allerta%20meteo%20OR%20frana%20OR%20alluvione%20OR%20protezione%20civile)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "aggregated",
         "weather",
     ),
     Source(
         "google-news-comuni-locali",
-        "https://news.google.com/rss/search?q=(comune%20OR%20sindaco%20OR%20protezione%20civile%20comunale%20OR%20polizia%20locale)%20(incendio%20OR%20incidente%20OR%20allerta%20OR%20evacuazione)%20Italia%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(comune%20OR%20sindaco%20OR%20protezione%20civile%20comunale%20OR%20polizia%20locale)%20(incendio%20OR%20incidente%20OR%20allerta%20OR%20evacuazione)%20Italia%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "institutional",
         "other",
     ),
@@ -481,73 +482,73 @@ SOURCES.extend([
 ACTIVE_AREA_SOURCES = [
     Source(
         "active-milano-cronaca-locali",
-        "https://news.google.com/rss/search?q=(MilanoToday%20OR%20Il%20Giorno%20Milano%20OR%20Corriere%20Milano%20OR%20Repubblica%20Milano%20OR%20SkyTG24%20Milano%20OR%20TGCOM24%20Milano%20OR%20Prima%20Milano%20OR%20MiTomorrow)%20(incidente%20OR%20incendio%20OR%20rapina%20OR%20aggressione%20OR%20furto%20OR%20rissa%20OR%20omicidio%20OR%20maltempo)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(MilanoToday%20OR%20Il%20Giorno%20Milano%20OR%20Corriere%20Milano%20OR%20Repubblica%20Milano%20OR%20SkyTG24%20Milano%20OR%20TGCOM24%20Milano%20OR%20Prima%20Milano%20OR%20MiTomorrow)%20(incidente%20OR%20incendio%20OR%20rapina%20OR%20aggressione%20OR%20furto%20OR%20rissa%20OR%20omicidio%20OR%20maltempo)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "crime",
     ),
     Source(
         "active-milano-istituzioni-sicurezza",
-        "https://news.google.com/rss/search?q=(Questura%20Milano%20OR%20Prefettura%20Milano%20OR%20Carabinieri%20Milano%20OR%20Guardia%20di%20Finanza%20Milano%20OR%20Polizia%20Locale%20Milano%20OR%20Comune%20di%20Milano)%20(arresto%20OR%20denuncia%20OR%20comunicato%20OR%20sicurezza%20OR%20sequestro%20OR%20controlli)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Questura%20Milano%20OR%20Prefettura%20Milano%20OR%20Carabinieri%20Milano%20OR%20Guardia%20di%20Finanza%20Milano%20OR%20Polizia%20Locale%20Milano%20OR%20Comune%20di%20Milano)%20(arresto%20OR%20denuncia%20OR%20comunicato%20OR%20sicurezza%20OR%20sequestro%20OR%20controlli)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "institutional",
         "crime",
     ),
     Source(
         "active-milano-emergenze-traffico-meteo",
-        "https://news.google.com/rss/search?q=(Vigili%20del%20Fuoco%20Milano%20OR%20AREU%20118%20Milano%20OR%20ARPA%20Lombardia%20Milano%20OR%20ATM%20Milano%20OR%20ANAS%20Milano)%20(incendio%20OR%20emergenza%20OR%20incidente%20OR%20allerta%20OR%20traffico%20OR%20maltempo)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Vigili%20del%20Fuoco%20Milano%20OR%20AREU%20118%20Milano%20OR%20ARPA%20Lombardia%20Milano%20OR%20ATM%20Milano%20OR%20ANAS%20Milano)%20(incendio%20OR%20emergenza%20OR%20incidente%20OR%20allerta%20OR%20traffico%20OR%20maltempo)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "institutional",
         "other",
     ),
     Source(
         "active-roma-cronaca-locali",
-        "https://news.google.com/rss/search?q=(RomaToday%20OR%20Il%20Messaggero%20Roma%20OR%20Repubblica%20Roma%20OR%20Corriere%20Roma%20OR%20Fanpage%20Roma%20OR%20SkyTG24%20Roma%20OR%20TGCOM24%20Roma)%20(incidente%20OR%20incendio%20OR%20rapina%20OR%20aggressione%20OR%20furto%20OR%20rissa%20OR%20omicidio%20OR%20maltempo)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(RomaToday%20OR%20Il%20Messaggero%20Roma%20OR%20Repubblica%20Roma%20OR%20Corriere%20Roma%20OR%20Fanpage%20Roma%20OR%20SkyTG24%20Roma%20OR%20TGCOM24%20Roma)%20(incidente%20OR%20incendio%20OR%20rapina%20OR%20aggressione%20OR%20furto%20OR%20rissa%20OR%20omicidio%20OR%20maltempo)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "crime",
     ),
     Source(
         "active-roma-istituzioni-sicurezza",
-        "https://news.google.com/rss/search?q=(Questura%20Roma%20OR%20Prefettura%20Roma%20OR%20Carabinieri%20Roma%20OR%20Guardia%20di%20Finanza%20Roma%20OR%20Polizia%20Locale%20Roma%20Capitale%20OR%20Roma%20Capitale)%20(arresto%20OR%20denuncia%20OR%20comunicato%20OR%20sicurezza%20OR%20sequestro%20OR%20controlli)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Questura%20Roma%20OR%20Prefettura%20Roma%20OR%20Carabinieri%20Roma%20OR%20Guardia%20di%20Finanza%20Roma%20OR%20Polizia%20Locale%20Roma%20Capitale%20OR%20Roma%20Capitale)%20(arresto%20OR%20denuncia%20OR%20comunicato%20OR%20sicurezza%20OR%20sequestro%20OR%20controlli)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "institutional",
         "crime",
     ),
     Source(
         "active-roma-emergenze-traffico-meteo",
-        "https://news.google.com/rss/search?q=(Vigili%20del%20Fuoco%20Roma%20OR%20118%20Roma%20OR%20ARES%20118%20Roma%20OR%20Protezione%20Civile%20Lazio%20OR%20Astral%20Infomobilita%20OR%20Atac%20Roma)%20(incendio%20OR%20emergenza%20OR%20incidente%20OR%20allerta%20OR%20traffico%20OR%20maltempo)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Vigili%20del%20Fuoco%20Roma%20OR%20118%20Roma%20OR%20ARES%20118%20Roma%20OR%20Protezione%20Civile%20Lazio%20OR%20Astral%20Infomobilita%20OR%20Atac%20Roma)%20(incendio%20OR%20emergenza%20OR%20incidente%20OR%20allerta%20OR%20traffico%20OR%20maltempo)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "institutional",
         "other",
     ),
     Source(
         "active-emilia-romagna-cronaca-locali",
-        "https://news.google.com/rss/search?q=(BolognaToday%20OR%20ModenaToday%20OR%20ParmaToday%20OR%20RavennaToday%20OR%20CesenaToday%20OR%20RiminiToday%20OR%20Il%20Resto%20del%20Carlino%20OR%20Gazzetta%20di%20Parma%20OR%20Gazzetta%20di%20Modena%20OR%20ReggioOnline%20OR%20Bologna%20Repubblica%20OR%20Corriere%20Bologna)%20(incidente%20OR%20incendio%20OR%20rapina%20OR%20aggressione%20OR%20furto%20OR%20rissa%20OR%20omicidio%20OR%20maltempo)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(BolognaToday%20OR%20ModenaToday%20OR%20ParmaToday%20OR%20RavennaToday%20OR%20CesenaToday%20OR%20RiminiToday%20OR%20Il%20Resto%20del%20Carlino%20OR%20Gazzetta%20di%20Parma%20OR%20Gazzetta%20di%20Modena%20OR%20ReggioOnline%20OR%20Bologna%20Repubblica%20OR%20Corriere%20Bologna)%20(incidente%20OR%20incendio%20OR%20rapina%20OR%20aggressione%20OR%20furto%20OR%20rissa%20OR%20omicidio%20OR%20maltempo)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "crime",
     ),
     Source(
         "active-emilia-romagna-istituzioni-sicurezza",
-        "https://news.google.com/rss/search?q=(Questura%20Bologna%20OR%20Questura%20Modena%20OR%20Questura%20Parma%20OR%20Questura%20Reggio%20Emilia%20OR%20Questura%20Ferrara%20OR%20Questura%20Ravenna%20OR%20Questura%20Rimini%20OR%20Carabinieri%20Bologna%20OR%20Carabinieri%20Modena%20OR%20Polizia%20Locale%20Bologna)%20(arresto%20OR%20denuncia%20OR%20comunicato%20OR%20sicurezza%20OR%20sequestro%20OR%20controlli)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Questura%20Bologna%20OR%20Questura%20Modena%20OR%20Questura%20Parma%20OR%20Questura%20Reggio%20Emilia%20OR%20Questura%20Ferrara%20OR%20Questura%20Ravenna%20OR%20Questura%20Rimini%20OR%20Carabinieri%20Bologna%20OR%20Carabinieri%20Modena%20OR%20Polizia%20Locale%20Bologna)%20(arresto%20OR%20denuncia%20OR%20comunicato%20OR%20sicurezza%20OR%20sequestro%20OR%20controlli)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "institutional",
         "crime",
     ),
     Source(
         "active-emilia-romagna-emergenze-traffico-meteo",
-        "https://news.google.com/rss/search?q=(Vigili%20del%20Fuoco%20Bologna%20OR%20Vigili%20del%20Fuoco%20Modena%20OR%20ARPAE%20Emilia%20Romagna%20OR%20Protezione%20Civile%20Emilia%20Romagna%20OR%20Regione%20Emilia%20Romagna%20OR%20ANAS%20Emilia%20Romagna)%20(incendio%20OR%20emergenza%20OR%20incidente%20OR%20allerta%20OR%20traffico%20OR%20maltempo)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Vigili%20del%20Fuoco%20Bologna%20OR%20Vigili%20del%20Fuoco%20Modena%20OR%20ARPAE%20Emilia%20Romagna%20OR%20Protezione%20Civile%20Emilia%20Romagna%20OR%20Regione%20Emilia%20Romagna%20OR%20ANAS%20Emilia%20Romagna)%20(incendio%20OR%20emergenza%20OR%20incidente%20OR%20allerta%20OR%20traffico%20OR%20maltempo)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "institutional",
         "other",
     ),
     Source(
         "active-napoli-cronaca-locali",
-        "https://news.google.com/rss/search?q=(NapoliToday%20OR%20Il%20Mattino%20Napoli%20OR%20Fanpage%20Napoli%20OR%20Repubblica%20Napoli%20OR%20Corriere%20del%20Mezzogiorno%20Napoli%20OR%20Napoli%20Village%20OR%20Cronache%20della%20Campania)%20(incidente%20OR%20incendio%20OR%20rapina%20OR%20aggressione%20OR%20furto%20OR%20rissa%20OR%20omicidio%20OR%20maltempo)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(NapoliToday%20OR%20Il%20Mattino%20Napoli%20OR%20Fanpage%20Napoli%20OR%20Repubblica%20Napoli%20OR%20Corriere%20del%20Mezzogiorno%20Napoli%20OR%20Napoli%20Village%20OR%20Cronache%20della%20Campania)%20(incidente%20OR%20incendio%20OR%20rapina%20OR%20aggressione%20OR%20furto%20OR%20rissa%20OR%20omicidio%20OR%20maltempo)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "news",
         "crime",
     ),
     Source(
         "active-napoli-istituzioni-sicurezza",
-        "https://news.google.com/rss/search?q=(Questura%20Napoli%20OR%20Prefettura%20Napoli%20OR%20Carabinieri%20Napoli%20OR%20Guardia%20di%20Finanza%20Napoli%20OR%20Polizia%20Locale%20Napoli%20OR%20Comune%20di%20Napoli)%20(arresto%20OR%20denuncia%20OR%20comunicato%20OR%20sicurezza%20OR%20sequestro%20OR%20controlli)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Questura%20Napoli%20OR%20Prefettura%20Napoli%20OR%20Carabinieri%20Napoli%20OR%20Guardia%20di%20Finanza%20Napoli%20OR%20Polizia%20Locale%20Napoli%20OR%20Comune%20di%20Napoli)%20(arresto%20OR%20denuncia%20OR%20comunicato%20OR%20sicurezza%20OR%20sequestro%20OR%20controlli)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "institutional",
         "crime",
     ),
     Source(
         "active-napoli-emergenze-traffico-meteo",
-        "https://news.google.com/rss/search?q=(Vigili%20del%20Fuoco%20Napoli%20OR%20118%20Napoli%20OR%20Protezione%20Civile%20Campania%20OR%20ARPAC%20Napoli%20OR%20ANM%20Napoli%20OR%20Tangenziale%20Napoli)%20(incendio%20OR%20emergenza%20OR%20incidente%20OR%20allerta%20OR%20traffico%20OR%20maltempo)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(Vigili%20del%20Fuoco%20Napoli%20OR%20118%20Napoli%20OR%20Protezione%20Civile%20Campania%20OR%20ARPAC%20Napoli%20OR%20ANM%20Napoli%20OR%20Tangenziale%20Napoli)%20(incendio%20OR%20emergenza%20OR%20incidente%20OR%20allerta%20OR%20traffico%20OR%20maltempo)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "institutional",
         "other",
     ),
@@ -829,25 +830,25 @@ SOURCES.extend(REGIONAL_MUNICIPALITY_SOURCES)
 EXTRA_VERIFIED_MEDIA_SOURCES = [
     Source(
         "active-milano-media-social-locali",
-        "https://news.google.com/rss/search?q=(MilanoToday%20OR%20Repubblica%20Milano%20OR%20Corriere%20Milano%20OR%20Il%20Giorno%20Milano%20OR%20Prima%20Milano%20OR%20MiTomorrow%20OR%20MonzaToday%20OR%20VareseNews%20OR%20MBNews%20OR%20BergamoNews%20OR%20Lombardia%20Notizie%20OR%20Comune%20di%20Milano%20OR%20Polizia%20Locale%20Milano%20OR%20ATM%20Milano%20OR%20Trenord%20OR%20allertaLOM%20OR%20%40DPCgov%20OR%20%40poliziadistato)%20(arresto%20OR%20rapina%20OR%20furto%20OR%20rissa%20OR%20aggressione%20OR%20incendio%20OR%20incidente%20OR%20allerta%20OR%20maltempo%20OR%20traffico)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(MilanoToday%20OR%20Repubblica%20Milano%20OR%20Corriere%20Milano%20OR%20Il%20Giorno%20Milano%20OR%20Prima%20Milano%20OR%20MiTomorrow%20OR%20MonzaToday%20OR%20VareseNews%20OR%20MBNews%20OR%20BergamoNews%20OR%20Lombardia%20Notizie%20OR%20Comune%20di%20Milano%20OR%20Polizia%20Locale%20Milano%20OR%20ATM%20Milano%20OR%20Trenord%20OR%20allertaLOM%20OR%20%40DPCgov%20OR%20%40poliziadistato)%20(arresto%20OR%20rapina%20OR%20furto%20OR%20rissa%20OR%20aggressione%20OR%20incendio%20OR%20incidente%20OR%20allerta%20OR%20maltempo%20OR%20traffico)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "verified-media",
         "crime",
     ),
     Source(
         "active-roma-media-social-locali",
-        "https://news.google.com/rss/search?q=(RomaToday%20OR%20Repubblica%20Roma%20OR%20Il%20Messaggero%20Roma%20OR%20Corriere%20Roma%20OR%20Fanpage%20Roma%20OR%20RomaH24%20OR%20Abitare%20a%20Roma%20OR%20Il%20Faro%20Online%20OR%20Castelli%20Notizie%20OR%20Tiburno%20OR%20Roma%20Capitale%20OR%20Polizia%20Locale%20Roma%20OR%20Astral%20Infomobilita%20OR%20InfoAtac%20OR%20%40InfoAtac%20OR%20%40DPCgov%20OR%20%40poliziadistato)%20(arresto%20OR%20rapina%20OR%20furto%20OR%20rissa%20OR%20aggressione%20OR%20incendio%20OR%20incidente%20OR%20allerta%20OR%20maltempo%20OR%20traffico)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(RomaToday%20OR%20Repubblica%20Roma%20OR%20Il%20Messaggero%20Roma%20OR%20Corriere%20Roma%20OR%20Fanpage%20Roma%20OR%20RomaH24%20OR%20Abitare%20a%20Roma%20OR%20Il%20Faro%20Online%20OR%20Castelli%20Notizie%20OR%20Tiburno%20OR%20Roma%20Capitale%20OR%20Polizia%20Locale%20Roma%20OR%20Astral%20Infomobilita%20OR%20InfoAtac%20OR%20%40InfoAtac%20OR%20%40DPCgov%20OR%20%40poliziadistato)%20(arresto%20OR%20rapina%20OR%20furto%20OR%20rissa%20OR%20aggressione%20OR%20incendio%20OR%20incidente%20OR%20allerta%20OR%20maltempo%20OR%20traffico)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "verified-media",
         "crime",
     ),
     Source(
         "active-emilia-romagna-media-social-locali",
-        "https://news.google.com/rss/search?q=(La%20Voce%20di%20Cesenatico%20OR%20Teleromagna%20OR%20RiminiToday%20OR%20CesenaToday%20OR%20ForliToday%20OR%20RavennaToday%20OR%20RavennaNotizie%20OR%20BolognaToday%20OR%20ModenaToday%20OR%20ParmaToday%20OR%20PiacenzaSera%20OR%20ReggioOnline%20OR%20Estense%20OR%20FerraraToday%20OR%20Sassuolo2000%20OR%20Gazzetta%20di%20Parma%20OR%20Gazzetta%20di%20Modena%20OR%20Il%20Resto%20del%20Carlino%20OR%20Comune%20di%20Cesenatico%20OR%20ARPAE%20OR%20Protezione%20Civile%20Emilia%20Romagna%20OR%20%40DPCgov%20OR%20%40poliziadistato)%20(arresto%20OR%20rapina%20OR%20furto%20OR%20rissa%20OR%20aggressione%20OR%20incendio%20OR%20incidente%20OR%20allerta%20OR%20mareggiata%20OR%20maltempo%20OR%20traffico)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(La%20Voce%20di%20Cesenatico%20OR%20Teleromagna%20OR%20RiminiToday%20OR%20CesenaToday%20OR%20ForliToday%20OR%20RavennaToday%20OR%20RavennaNotizie%20OR%20BolognaToday%20OR%20ModenaToday%20OR%20ParmaToday%20OR%20PiacenzaSera%20OR%20ReggioOnline%20OR%20Estense%20OR%20FerraraToday%20OR%20Sassuolo2000%20OR%20Gazzetta%20di%20Parma%20OR%20Gazzetta%20di%20Modena%20OR%20Il%20Resto%20del%20Carlino%20OR%20Comune%20di%20Cesenatico%20OR%20ARPAE%20OR%20Protezione%20Civile%20Emilia%20Romagna%20OR%20%40DPCgov%20OR%20%40poliziadistato)%20(arresto%20OR%20rapina%20OR%20furto%20OR%20rissa%20OR%20aggressione%20OR%20incendio%20OR%20incidente%20OR%20allerta%20OR%20mareggiata%20OR%20maltempo%20OR%20traffico)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "verified-media",
         "crime",
     ),
     Source(
         "active-napoli-media-social-locali",
-        "https://news.google.com/rss/search?q=(NapoliToday%20OR%20Il%20Mattino%20Napoli%20OR%20Fanpage%20Napoli%20OR%20Repubblica%20Napoli%20OR%20Corriere%20del%20Mezzogiorno%20OR%20Napoli%20Village%20OR%20Cronache%20della%20Campania%20OR%20Internapoli%20OR%20TeleclubItalia%20OR%20VesuvioLive%20OR%20Anteprima24%20OR%20CasertaNews%20OR%20SalernoToday%20OR%20Ottopagine%20OR%20IrpiniaNews%20OR%20Comune%20di%20Napoli%20OR%20ANM%20Napoli%20OR%20Tangenziale%20Napoli%20OR%20%40DPCgov%20OR%20%40poliziadistato)%20(arresto%20OR%20rapina%20OR%20furto%20OR%20rissa%20OR%20aggressione%20OR%20incendio%20OR%20incidente%20OR%20allerta%20OR%20maltempo%20OR%20traffico)%20when:30d&hl=it&gl=IT&ceid=IT:it",
+        "https://news.google.com/rss/search?q=(NapoliToday%20OR%20Il%20Mattino%20Napoli%20OR%20Fanpage%20Napoli%20OR%20Repubblica%20Napoli%20OR%20Corriere%20del%20Mezzogiorno%20OR%20Napoli%20Village%20OR%20Cronache%20della%20Campania%20OR%20Internapoli%20OR%20TeleclubItalia%20OR%20VesuvioLive%20OR%20Anteprima24%20OR%20CasertaNews%20OR%20SalernoToday%20OR%20Ottopagine%20OR%20IrpiniaNews%20OR%20Comune%20di%20Napoli%20OR%20ANM%20Napoli%20OR%20Tangenziale%20Napoli%20OR%20%40DPCgov%20OR%20%40poliziadistato)%20(arresto%20OR%20rapina%20OR%20furto%20OR%20rissa%20OR%20aggressione%20OR%20incendio%20OR%20incidente%20OR%20allerta%20OR%20maltempo%20OR%20traffico)%20when:14d&hl=it&gl=IT&ceid=IT:it",
         "verified-media",
         "crime",
     ),
@@ -1915,7 +1916,7 @@ class _MetaDescriptionParser(HTMLParser):
     def handle_data(self, data: str) -> None:
         if self._json_ld_parts is not None:
             self._json_ld_parts.append(data)
-        if self._paragraph_parts is not None and len(self.paragraphs) < 8:
+        if self._paragraph_parts is not None and len(self.paragraphs) < 12:
             self._paragraph_parts.append(data)
 
     def handle_endtag(self, tag: str) -> None:
@@ -1925,14 +1926,14 @@ class _MetaDescriptionParser(HTMLParser):
             return
         if tag.lower() != "p" or self._paragraph_parts is None:
             return
-        paragraph = clean_text(" ".join(self._paragraph_parts), 500)
+        paragraph = clean_text(" ".join(self._paragraph_parts), 800)
         if len(paragraph) >= 45 and paragraph not in self.paragraphs:
             self.paragraphs.append(paragraph)
         self._paragraph_parts = None
 
     def article_text(self) -> str:
         parts = [part for part in [self.description, *self.paragraphs] if part]
-        return clean_text(" ".join(dict.fromkeys(parts)), 2200)
+        return clean_text(" ".join(dict.fromkeys(parts)), 6000)
 
 
 def fetch_article_context(url: str) -> tuple[str, str]:
@@ -2899,6 +2900,7 @@ def save_item(db, source: Source, item: dict[str, str]) -> bool:
     publisher = source_display_name(source, title_publisher)
     trust = effective_source_trust(source, publisher)
     analysis_enabled = item.get("_article_enriched") == "1"
+    source_link = item.get("link") if re.match(r"^https?://", item.get("link", "")) else None
     resolution = resolve_incident(
         title=title,
         description=clean_text(item["description"], 16000),
@@ -2964,6 +2966,10 @@ def save_item(db, source: Source, item: dict[str, str]) -> bool:
         if published_at is not None:
             existing.created_date = event_at or published_at
         existing.last_seen_at = now
+        if source_link and not existing.source_url:
+            existing.source_url = source_link
+        if analysis_enabled:
+            existing.last_verified_at = now
         if item["link"] and not any(media.url == item["link"] for media in existing.media):
             db.add(Media(incident_id=existing.id, url=item["link"], type="document"))
         return False
@@ -2998,7 +3004,9 @@ def save_item(db, source: Source, item: dict[str, str]) -> bool:
         source=source.name,
         source_event_id=source_event_id,
         source_trust=source_trust_value(trust, position_from_text),
+        source_url=source_link,
         last_seen_at=now,
+        last_verified_at=now if analysis_enabled else None,
         reported_by_id="sentinel-bot",
         reporter_karma=1000 if trust == "institutional" else 650,
     )
@@ -3411,7 +3419,11 @@ def cleanup_old_incidents(db) -> int:
         db.query(Incident)
         .filter(
             Incident.source.isnot(None),
-            Incident.created_date < cutoff,
+            Incident.source != "user",
+            or_(
+                Incident.created_date < cutoff,
+                Incident.created_date.is_(None),
+            ),
         )
         .all()
     )
@@ -3434,6 +3446,8 @@ def select_enrichment_jobs(
     jobs: list[tuple[Source, dict[str, str]]] = []
     skipped_existing = 0
     for source, items in downloaded_sources:
+        if not source.enrich_article:
+            continue
         enrichment_limit = (
             DIRECT_ARTICLE_ENRICHMENTS_PER_SOURCE
             if source.name in FULL_ARTICLE_SOURCE_NAMES
@@ -3507,6 +3521,9 @@ def main(*, perform_maintenance: bool = False) -> dict:
                 Incident.status != "location_pending",
             )
         }
+        # Keep a snapshot from before this refresh so newly saved events are
+        # still eligible for full-article enrichment in the second pass.
+        known_source_events_before_refresh = set(known_source_events)
         downloaded_sources: list[tuple[Source, list[dict[str, str]]]] = []
         with ThreadPoolExecutor(max_workers=FEED_DOWNLOAD_WORKERS) as executor:
             pending = {
@@ -3552,12 +3569,12 @@ def main(*, perform_maintenance: bool = False) -> dict:
             if completed_count % 20 == 0 or completed_count == len(downloaded_sources):
                 print(f"Feed pubblicati: {completed_count}/{len(downloaded_sources)}")
 
-        # Enrich only never-seen relevant articles. Existing events retain the
-        # richer text already stored instead of downloading the same page every
-        # 15 minutes.
+        # Enrich relevant articles that did not exist before this refresh.
+        # The pre-refresh snapshot lets items saved in the fast first pass
+        # still receive the full article body and precise-location pass.
         enrichment_jobs, articles_skipped_existing = select_enrichment_jobs(
             downloaded_sources,
-            known_source_events,
+            known_source_events_before_refresh,
         )
 
         with ThreadPoolExecutor(max_workers=ARTICLE_ENRICHMENT_WORKERS) as executor:
@@ -3593,14 +3610,14 @@ def main(*, perform_maintenance: bool = False) -> dict:
             len(downloaded_sources) >= minimum_healthy_sources
             and seen > 0
         )
-        if refresh_is_healthy:
-            removed_old = cleanup_old_incidents(db)
-            db.commit()
-        else:
+        if not refresh_is_healthy:
             print(
-                "Pulizia eventi vecchi rinviata: aggiornamento fonti incompleto "
-                f"({len(downloaded_sources)}/{len(SOURCES)} fonti, {seen} elementi)."
+                "Aggiornamento fonti incompleto "
+                f"({len(downloaded_sources)}/{len(SOURCES)} fonti, {seen} elementi): "
+                "la pulizia degli eventi scaduti viene eseguita comunque."
             )
+        removed_old = cleanup_old_incidents(db)
+        db.commit()
 
         removed_duplicates = 0
         while True:
@@ -3631,7 +3648,7 @@ def main(*, perform_maintenance: bool = False) -> dict:
     print(f"Articoli nuovi approfonditi: {articles_enriched}")
     print(f"Approfondimenti gia presenti evitati: {articles_skipped_existing}")
     print(f"Notizie non salvate per errore database: {failed_items}")
-    print(f"Notizie oltre 30 giorni rimosse: {removed_old}")
+    print(f"Notizie oltre {MAX_NEWS_AGE.days} giorni rimosse: {removed_old}")
     print(f"Posizioni generiche corrette: {cleanup_result['updated_generic_locations']}")
     print(f"Posizioni generiche rimosse: {cleanup_result['removed_generic_locations']}")
     print(f"Posizioni Sardegna corrette: {sardinia_cleanup_result['updated_sardinia_locations']}")

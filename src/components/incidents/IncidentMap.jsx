@@ -3,7 +3,7 @@ import Map, { Marker, Source, Layer, NavigationControl } from 'react-map-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { TYPE_CONFIG } from '@/components/data/mockData';
 import { UserRound } from 'lucide-react';
-import { hasPreciseIncidentLocation } from '@/lib/incidentLocation';
+import { hasMappableIncidentLocation, hasPreciseIncidentLocation } from '@/lib/incidentLocation';
 import { resolveIncidentType } from '@/lib/incidentFilters';
 
 const INCIDENT_SOURCE_ID = 'incident-points';
@@ -57,7 +57,7 @@ const pointLayer = {
   filter: ['!', ['has', 'point_count']],
   paint: {
     'circle-color': '#0d1017',
-    'circle-radius': 18,
+    'circle-radius': ['case', ['get', 'approximate'], 13, 18],
     'circle-stroke-color': [
       'match', ['get', 'type'],
       'crime', '#ef4444',
@@ -69,8 +69,9 @@ const pointLayer = {
       'weather', '#3b82f6',
       '#94a3b8',
     ],
-    'circle-stroke-width': 2,
-    'circle-opacity': 0.96,
+    'circle-stroke-width': ['case', ['get', 'approximate'], 1.5, 2],
+    'circle-stroke-opacity': ['case', ['get', 'approximate'], 0.72, 1],
+    'circle-opacity': ['case', ['get', 'approximate'], 0.55, 0.96],
   },
 };
 
@@ -84,6 +85,9 @@ const pointIconLayer = {
     'icon-size': 1,
     'icon-allow-overlap': true,
     'icon-ignore-placement': true,
+  },
+  paint: {
+    'icon-opacity': ['case', ['get', 'approximate'], 0.55, 1],
   },
 };
 
@@ -348,7 +352,7 @@ export default function IncidentMap({
   const incidentGeoJSON = useMemo(() => ({
     type: 'FeatureCollection',
     features: incidents
-      .filter(hasPreciseIncidentLocation)
+      .filter(hasMappableIncidentLocation)
       .map(incident => {
         const resolvedType = resolveIncidentType(incident);
         return ({
@@ -361,9 +365,12 @@ export default function IncidentMap({
           incidentId: String(incident.id),
           type: resolvedType,
           iconId: `incident-${resolvedType}`,
+          approximate: !hasPreciseIncidentLocation(incident),
         },
       });
-      }),
+      })
+      .filter(feature => Array.isArray(feature.geometry.coordinates))
+      .sort((left, right) => Number(right.properties.approximate) - Number(left.properties.approximate)),
   }), [incidents, visualCoordinates]);
   const radiusCircleGeoJSON = useMemo(
     () => showRadius ? createRadiusCircle(userLocation, radiusKm) : null,

@@ -73,7 +73,7 @@ class RepairIncidentLocationsTests(unittest.TestCase):
             "SP 146, Romagnano, Sant'Agata Feltria",
         )
         self.assertAlmostEqual(incident.latitude, 43.9219111)
-        self.assertIn("location-checked-v3", incident.source_trust)
+        self.assertIn("location-checked-v4", incident.source_trust)
 
     def test_replaces_wrong_city_when_precise_new_place_is_verified(self):
         incident = Incident(

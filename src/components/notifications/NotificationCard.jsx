@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   ShieldAlert,
+  ShieldCheck,
   Flame,
   Car,
   HeartPulse,

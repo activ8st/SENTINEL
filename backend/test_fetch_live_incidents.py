@@ -28,6 +28,7 @@ from backend.fetch_live_incidents import (
     classify_type,
     clean_feed_description,
     cleanup_location_evidence,
+    cleanup_old_incidents,
     cleanup_duplicate_incidents,
     concise_event_description,
     coordinates_for,
@@ -551,7 +552,7 @@ class IncidentImportQualityTests(unittest.TestCase):
         self.assertIn("campania-benevento-locali", source_names)
         self.assertGreaterEqual(len(REGIONAL_LOCAL_MEDIA_SOURCES), 31)
         self.assertGreaterEqual(len(REGIONAL_MUNICIPALITY_SOURCES), 18)
-        self.assertTrue(all("when%3A30d" in source.url for source in REGIONAL_LOCAL_MEDIA_SOURCES))
+        self.assertTrue(all("when%3A14d" in source.url for source in REGIONAL_LOCAL_MEDIA_SOURCES))
         self.assertTrue(all(source.enrich_article for source in REGIONAL_LOCAL_MEDIA_SOURCES))
 
     def test_bologna_direct_feeds_keep_original_article_context(self):
@@ -984,6 +985,115 @@ class IncidentImportQualityTests(unittest.TestCase):
             self.assertEqual(incident.city, "Morbegno")
             self.assertEqual(cleanup_location_evidence(session)["removed_without_location_evidence"], 0)
             self.assertEqual(session.query(Incident).count(), 1)
+        finally:
+            session.close()
+
+    def test_cleanup_removes_old_news_but_keeps_recent_and_user_reports(self):
+        engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(bind=engine)
+        session = sessionmaker(bind=engine)()
+        now = dt.datetime.now(dt.UTC).replace(tzinfo=None)
+        try:
+            old_news = Incident(
+                id="old-news", type="crime", title="Vecchia notizia",
+                description="Vecchia notizia di cronaca.", severity="low",
+                latitude=45.46, longitude=9.19, address="Milano", city="Milano",
+                status="active", created_date=now - dt.timedelta(days=16),
+                source="milanotoday-direct", source_event_id="old-news",
+            )
+            recent_news = Incident(
+                id="recent-news", type="crime", title="Notizia recente",
+                description="Notizia recente di cronaca.", severity="low",
+                latitude=45.46, longitude=9.19, address="Milano", city="Milano",
+                status="active", created_date=now - dt.timedelta(days=10),
+                source="milanotoday-direct", source_event_id="recent-news",
+            )
+            old_user_report = Incident(
+                id="old-user-report", type="suspicious", title="Segnalazione utente",
+                description="Segnalazione della community.", severity="low",
+                latitude=45.46, longitude=9.19, address="Milano", city="Milano",
+                status="active", created_date=now - dt.timedelta(days=30),
+                source="user",
+            )
+            session.add_all([old_news, recent_news, old_user_report])
+            session.flush()
+
+            self.assertEqual(cleanup_old_incidents(session), 1)
+            session.commit()
+            remaining = {incident.id for incident in session.query(Incident).all()}
+            self.assertEqual(remaining, {"recent-news", "old-user-report"})
+        finally:
+            session.close()
+
+    def test_saved_incident_stores_source_url(self):
+        engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(bind=engine)
+        session = sessionmaker(bind=engine)()
+        item = {
+            "guid": "source-url-event",
+            "title": "Incendio a Milano in via Torino",
+            "description": "Un incendio ha coinvolto un appartamento in via Torino a Milano.",
+            "published": email.utils.format_datetime(dt.datetime.now(dt.timezone.utc)),
+            "link": "https://example.test/source-url-event",
+        }
+        try:
+            ensure_sentinel_bot(session)
+            self.assertTrue(save_item(session, SOURCE_BY_NAME["milanotoday-direct"], item))
+            session.commit()
+            incident = session.query(Incident).one()
+            self.assertEqual(incident.source_url, item["link"])
+            self.assertEqual([media.url for media in incident.media], [item["link"]])
+        finally:
+            session.close()
+
+    def test_article_enrichment_promotes_existing_municipality_event_to_precise(self):
+        engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(bind=engine)
+        session = sessionmaker(bind=engine)()
+        source = SOURCE_BY_NAME["milanotoday-direct"]
+        item = {
+            "guid": "enrichment-upgrade-event",
+            "title": "Incendio in un appartamento a Milano",
+            "description": "Un incendio e scoppiato in un palazzo a Milano.",
+            "published": email.utils.format_datetime(dt.datetime.now(dt.timezone.utc)),
+            "link": "https://example.test/enrichment-upgrade-event",
+        }
+        try:
+            ensure_sentinel_bot(session)
+            self.assertTrue(save_item(session, source, item))
+            incident = session.query(Incident).one()
+            self.assertEqual(incident.location_precision, "municipality")
+            self.assertEqual(incident.address, "Milano")
+
+            enriched_item = {
+                **item,
+                "description": (
+                    "Un incendio e scoppiato in un appartamento in via Torino 10 "
+                    "a Milano nella serata di ieri."
+                ),
+                "_article_enriched": "1",
+            }
+            with (
+                patch("backend.gemini_news.analyze_article", return_value=None),
+                patch(
+                    "backend.fetch_live_incidents.geocode_precise_position",
+                    return_value=PrecisePosition(
+                        latitude=45.4631,
+                        longitude=9.1867,
+                        address="Via Torino 10, Milano",
+                        precision="street",
+                    ),
+                ),
+                patch("backend.fetch_live_incidents.time.sleep"),
+            ):
+                self.assertFalse(save_item(session, source, enriched_item))
+
+            session.refresh(incident)
+            self.assertEqual(incident.location_precision, "precise")
+            self.assertIn("via Torino 10", incident.address)
+            self.assertAlmostEqual(incident.latitude, 45.4631)
+            self.assertAlmostEqual(incident.longitude, 9.1867)
+            self.assertIsNotNone(incident.last_verified_at)
         finally:
             session.close()
 

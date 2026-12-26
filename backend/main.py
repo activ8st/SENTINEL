@@ -16,7 +16,8 @@ from . import models, schemas
 from .database import ensure_schema_compatibility, get_db
 from .moderation import moderate_user_report, ModerationAction, evaluate_report_for_moderation
 from .incident_enrichment import synchronize_location_note
-from sqlalchemy import text
+from .retention import MAX_NEWS_AGE, utc_now
+from sqlalchemy import or_, text
 
 AUTO_REFRESH_MINUTES = max(5, int(os.getenv("SENTINEL_AUTO_REFRESH_MINUTES", "15")))
 AUTO_REFRESH_ENABLED = os.getenv("SENTINEL_AUTO_REFRESH_ENABLED", "true").strip().lower() in {
@@ -93,9 +94,41 @@ async def automatic_incident_refresh() -> None:
         await asyncio.sleep(AUTO_REFRESH_MINUTES * 60)
 
 
+def cleanup_expired_news_on_startup() -> int:
+    from .database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        cutoff = utc_now() - MAX_NEWS_AGE
+        expired = (
+            db.query(models.Incident)
+            .filter(
+                models.Incident.source.isnot(None),
+                models.Incident.source != "user",
+                or_(
+                    models.Incident.created_date < cutoff,
+                    models.Incident.created_date.is_(None),
+                ),
+            )
+            .all()
+        )
+        for incident in expired:
+            db.delete(incident)
+        db.commit()
+        return len(expired)
+    finally:
+        db.close()
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     ensure_schema_compatibility()
+    try:
+        removed_expired = cleanup_expired_news_on_startup()
+        if removed_expired:
+            print(f"Notizie oltre {MAX_NEWS_AGE.days} giorni rimosse all'avvio: {removed_expired}")
+    except Exception as exc:
+        print(f"Pulizia eventi scaduti all'avvio non riuscita: {exc}")
     refresh_task = asyncio.create_task(automatic_incident_refresh()) if AUTO_REFRESH_ENABLED else None
     try:
         yield
@@ -161,6 +194,15 @@ def incident_in_allowed_area(incident: models.Incident) -> bool:
 
 def attach_incident_metadata(incident: models.Incident) -> models.Incident:
     incident.media_urls = [media.url for media in incident.media]
+    if not incident.source_url:
+        incident.source_url = next(
+            (
+                media.url
+                for media in incident.media
+                if media.url and re.match(r"^https?://", media.url)
+            ),
+            None,
+        )
     if not incident.location_precision or incident.location_precision == "unknown":
         has_precise_address = bool(
             incident.address
@@ -460,12 +502,20 @@ def get_incidents(
     query_offset = 0
     batch_size = min(max(target_count * 2, 500), 5000)
     allowed_incidents = []
+    cutoff = utc_now() - MAX_NEWS_AGE
 
     while len(allowed_incidents) < target_count:
         batch = (
             db.query(models.Incident)
             .options(selectinload(models.Incident.media))
-            .filter(models.Incident.status.in_(["active", "monitoring"]))
+            .filter(
+                models.Incident.status.in_(["active", "monitoring"]),
+                or_(
+                    models.Incident.created_date >= cutoff,
+                    models.Incident.source.is_(None),
+                    models.Incident.source == "user",
+                ),
+            )
             .order_by(models.Incident.created_date.desc())
             .offset(query_offset)
             .limit(batch_size)
@@ -501,12 +551,18 @@ def refresh_incidents_status():
 
 @app.get("/api/incidents/{incident_id}", response_model=schemas.Incident)
 def get_incident(incident_id: str, db: Session = Depends(get_db)):
+    cutoff = utc_now() - MAX_NEWS_AGE
     incident = (
         db.query(models.Incident)
         .options(selectinload(models.Incident.media))
         .filter(
             models.Incident.id == incident_id,
             models.Incident.status.in_(["active", "monitoring"]),
+            or_(
+                models.Incident.created_date >= cutoff,
+                models.Incident.source.is_(None),
+                models.Incident.source == "user",
+            ),
         )
         .first()
     )

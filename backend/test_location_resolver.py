@@ -72,6 +72,53 @@ class LocationResolverTests(unittest.TestCase):
         )
         self.assertIsNone(result)
 
+    def test_house_number_street_and_altezza_are_extracted(self):
+        candidates = extract_location_candidates(
+            "Investimento in via Roma 10, Milano",
+            "Sul posto i soccorsi sono arrivati all'altezza di piazza Duomo a Milano.",
+            "Milano",
+        )
+        names = [candidate.name for candidate in candidates]
+        self.assertIn("via Roma 10", names)
+        self.assertIn("piazza Duomo", names)
+
+    def test_large_landmark_names_and_motorways_are_extracted(self):
+        landmark = extract_location_candidates(
+            "Fiamme nel centro commerciale I Gigli",
+            "I vigili del fuoco sono intervenuti nella struttura.",
+            "Campi Bisenzio",
+        )
+        self.assertEqual(landmark[0].name, "centro commerciale I Gigli")
+        self.assertEqual(landmark[0].kind, "landmark")
+        roads = extract_location_candidates(
+            "Traffico bloccato sulla A14",
+            "Coda di cinque chilometri nei pressi di Imola.",
+            "Faenza",
+        )
+        self.assertIn("A14", [candidate.name for candidate in roads])
+        self.assertIn("Imola", [candidate.name for candidate in roads])
+
+    def test_abbreviated_street_types_are_expanded_for_geocoding(self):
+        candidates = extract_location_candidates(
+            "Traffico bloccato in v.le Fulvio Testi e in p.zza Duomo",
+            "Milano, disagi nella mattinata.",
+            "Milano",
+        )
+        names = [candidate.name for candidate in candidates]
+        self.assertIn("viale Fulvio Testi", names)
+        self.assertIn("piazza Duomo", names)
+
+    def test_route_events_can_fall_back_to_the_road_itself(self):
+        candidates = extract_location_candidates(
+            "Frontale nella notte",
+            "Incidente lungo la SP 146 Sapigno - Romagnano, nel territorio di Sant'Agata Feltria.",
+            "Sant'Agata Feltria",
+        )
+        self.assertEqual(
+            [candidate.name for candidate in candidates[:3]],
+            ["Romagnano", "Sapigno", "SP 146"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

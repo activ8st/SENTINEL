@@ -2,6 +2,8 @@ import { normalizeIncidentType, TYPE_CONFIG } from '@/components/data/mockData';
 import { hasPreciseIncidentLocation } from '@/lib/incidentLocation';
 
 const CATEGORY_PRIORITY = ['crime', 'fire', 'accident', 'weather', 'medical', 'traffic', 'suspicious'];
+export const MAX_INCIDENT_FILTER_HOURS = 14 * 24;
+export const DEFAULT_INCIDENT_FILTER_HOURS = MAX_INCIDENT_FILTER_HOURS;
 const typeCache = new WeakMap();
 const timestampCache = new WeakMap();
 
@@ -148,7 +150,7 @@ export const enrichIncident = (incident, userLocation) => ({
 
 export const filterIncidents = (incidents, {
   activeTypes = null,
-  selectedHours = 0,
+  selectedHours = DEFAULT_INCIDENT_FILTER_HOURS,
   useRadius = false,
   radius = 1,
   userLocation = null,
@@ -157,7 +159,11 @@ export const filterIncidents = (incidents, {
   sortMode = 'recent',
 } = {}) => {
   const allowedTypes = activeTypes ? new Set(activeTypes) : null;
-  const cutoff = selectedHours > 0 ? Date.now() - selectedHours * 3600 * 1000 : 0;
+  const requestedHours = Number(selectedHours);
+  const effectiveHours = Number.isFinite(requestedHours) && requestedHours > 0
+    ? Math.min(requestedHours, MAX_INCIDENT_FILTER_HOURS)
+    : MAX_INCIDENT_FILTER_HOURS;
+  const cutoff = Date.now() - effectiveHours * 3600 * 1000;
 
   return (Array.isArray(incidents) ? incidents : [])
     .filter(Boolean)
@@ -167,9 +173,7 @@ export const filterIncidents = (incidents, {
     .filter(incident => !useRadius || !hasUserLocation || (
       incident.distance != null && incident.distance <= Number(radius)
     ))
-    .filter(incident => selectedHours === 0 || (
-      incident.timestamp > 0 && incident.timestamp >= cutoff
-    ))
+    .filter(incident => incident.timestamp > 0 && incident.timestamp >= cutoff)
     .sort((left, right) => {
       if (sortMode === 'distance' && hasUserLocation) {
         return (left.distance ?? Number.POSITIVE_INFINITY) - (right.distance ?? Number.POSITIVE_INFINITY);

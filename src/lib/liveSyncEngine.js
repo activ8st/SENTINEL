@@ -10,7 +10,8 @@ import {
 import { db, APP_MODE, IS_DEMO_MODE } from '@/lib/db';
 import { fetchAllApiIncidents, fetchApiIncidents } from '@/lib/sentinelApi';
 
-const STORAGE_KEY = `sentinel_live_${APP_MODE}_v12`;
+const STORAGE_KEY = `sentinel_live_${APP_MODE}_v13`;
+const MAX_LOCAL_NEWS_AGE_MS = 15 * 24 * 60 * 60 * 1000;
 export const PERSISTED_INCIDENT_LIMIT = 400;
 const INDEXED_DB_INCIDENT_LIMIT = 10000;
 const FULL_SYNC_PAGE_SIZE = 1000;
@@ -37,6 +38,20 @@ const isAllowedCachedIncident = (item) => (
   item?.data_origin !== 'rss_fallback'
   || isCoveredLaunchArea(item?.latitude, item?.longitude)
 );
+
+const isUserOrDemoIncident = (item) => Boolean(
+  item?.is_demo
+  || item?.data_origin === 'demo_user'
+  || item?.source === 'user'
+  || String(item?.source || '').toLowerCase() === 'community'
+);
+
+const isNotExpiredIncident = (item) => {
+  if (isUserOrDemoIncident(item)) return true;
+  const timestamp = incidentTimestamp(item);
+  if (!timestamp) return true;
+  return timestamp >= Date.now() - MAX_LOCAL_NEWS_AGE_MS;
+};
 
 export const calculateFreshnessStatus = (createdDate) => {
   const timestamp = new Date(createdDate || 0).getTime();
@@ -66,6 +81,7 @@ export const keepLatestIncidents = (items, limit = INDEXED_DB_INCIDENT_LIMIT) =>
   deduplicateFeeds(items)
     .filter((item) => IS_DEMO_MODE || !isDemoIncident(item))
     .filter(isAllowedCachedIncident)
+    .filter(isNotExpiredIncident)
     .sort((a, b) => incidentTimestamp(b) - incidentTimestamp(a))
     .slice(0, limit)
 );

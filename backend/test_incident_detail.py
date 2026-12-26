@@ -67,6 +67,7 @@ class IncidentDetailEndpointTests(unittest.TestCase):
 
             self.assertEqual(incident.status, status)
             self.assertEqual(incident.media_urls, ["https://example.com/source"])
+            self.assertEqual(incident.source_url, "https://example.com/source")
             self.assertIn("Localizzazione: Via Test 1, Milano.", incident.description)
             session.close()
 

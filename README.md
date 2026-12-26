@@ -20,7 +20,10 @@ Il progetto è attualmente configurato in modalità **Pilota Locale** concentrat
 
 ## ✨ Funzionalità Principali
 
-- 🗺️ **Mappa Interattiva 3D con Mapbox GL**: Visualizzazione ad alta precisione con clustering e perimetro reale.
+- 🗺️ **Mappa Interattiva 3D con Mapbox GL**: Visualizzazione ad alta precisione con clustering e perimetro reale. Gli eventi con solo comune verificato restano visibili come marker approssimativi distinti (più piccoli e attenuati), mentre gli eventi con via/piazza/località verificata hanno un marker preciso.
+- 🧭 **Pipeline di Localizzazione**: Il backend estrae strade, piazze, località, svincoli e riferimenti espliciti dal testo degli articoli, geolocalizza solo posizioni coerenti con il comune e rilavora periodicamente gli eventi recenti ancora approssimativi per migliorarne la precisione.
+- 🧹 **Retention Notizie**: Le notizie con fonte esterna vengono rimosse automaticamente dopo 15 giorni (configurabile con `SENTINEL_MAX_NEWS_AGE_DAYS`), sia dal database sia dalle cache del frontend. I filtri temporali di feed e mappa arrivano al massimo a 14 giorni.
+- 🔗 **Fonte Cliccabile**: Ogni card del feed espone il pulsante `Fonte`, che apre l'articolo originale quando disponibile oppure la pagina di dettaglio dell'evento.
 - 🏷️ **Data Provenance & Trasparenza**: Ogni evento mostra metadati di provenienza (`data_origin`, `source_label`, `source_url`) e status di verifica (`official`, `verified`, `unverified`, `user_submitted`). I dati demo sono etichettati con badge `DEMO` e visibili solo in modalità demo.
 - 🌐 **Rotte Pubbliche e Anteprima Anonima**: Tutte le rotte applicative (`/Home`, `/MapView`, `/Notifications`, `/Profile`, `/Report`, `/IncidentDetail`) sono accessibili senza login in anteprima anonima. Il profilo utente (`/api/users/me`) richiede un token OTP; mappa, feed, segnalazioni e voti funzionano anche senza autenticazione.
 - 🔑 **Autenticazione OTP via Backend**: In modalità `pilot`/`production` il backend genera un codice a 6 cifre, lo salva come hash con scadenza di 5 minuti e lo invia via email tramite Resend; nessun codice viene restituito al client o scritto nei log. In modalità `demo` il codice viene esposto come `demo_code` e sono accettati anche `1234`/`123456`.
@@ -86,6 +89,7 @@ pip install -r backend\requirements.txt
 | `DATABASE_URL` | Default `sqlite:///./sentinel.db`; supportato PostgreSQL |
 | `ALLOWED_ORIGINS` | Origini CORS ammesse (separate da virgola) |
 | `SENTINEL_AUTO_REFRESH_ENABLED` / `SENTINEL_AUTO_REFRESH_MINUTES` | Refresh RSS automatico (default attivo, 15 min) |
+| `SENTINEL_MAX_NEWS_AGE_DAYS` | Retention delle notizie esterne in giorni (default `15`) |
 
 **Frontend** (`.env` / `.env.local`): copia da `.env.example` e imposta:
 

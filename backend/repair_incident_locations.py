@@ -20,7 +20,7 @@ from backend.incident_enrichment import apply_resolved_location, resolve_inciden
 from backend.models import Incident, Media
 
 
-LOCATION_CHECK_MARKER = "location-checked-v3"
+LOCATION_CHECK_MARKER = "location-checked-v4"
 REPAIR_WORKERS = 6
 
 
