@@ -15,9 +15,33 @@ const TIME_WINDOWS = [
   ...Array.from({ length: 13 }, (_, index) => ({ hours: (index + 2) * 24, label: `Ultimi ${index + 2} giorni` })),
 ];
 
+const geolocationErrorMessage = (error) => {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    return 'Geolocalizzazione non supportata da questo browser.';
+  }
+  if (error?.code === 1) {
+    return 'Accesso alla posizione negato. Abilita la posizione per questo sito nelle impostazioni del browser e riprova.';
+  }
+  if (error?.code === 2) {
+    return 'Posizione non disponibile. Controlla GPS o connessione e riprova.';
+  }
+  if (error?.code === 3) {
+    return 'Tempo scaduto durante il rilevamento della posizione. Riprova.';
+  }
+  return 'Impossibile rilevare la posizione. Controlla i permessi del browser e riprova.';
+};
+
+const GEOLOCATION_OPTIONS = {
+  enableHighAccuracy: true,
+  timeout: 10000,
+  maximumAge: 60000,
+};
+
 export default function Home() {
   const [userLocation, setUserLocation] = useState(DEFAULT_LOC);
   const [hasUserLocation, setHasUserLocation] = useState(false);
+  const [locationStatus, setLocationStatus] = useState('idle');
+  const [locationMessage, setLocationMessage] = useState('');
   const [selectedHours, setSelectedHours] = useState(DEFAULT_INCIDENT_FILTER_HOURS);
   const [sortMode, setSortMode] = useState(() => localStorage.getItem('sentinelFeedSort') === 'distance' ? 'distance' : 'recent');
   const [radius, setRadius] = useState(() => loadAreaFilter().radius);
@@ -25,6 +49,7 @@ export default function Home() {
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [refreshingNews, setRefreshingNews] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
+  const locationRequestId = useRef(0);
   
   // Instagram / X Infinite Scroll Limit State
   const [displayLimit, setDisplayLimit] = useState(15);
@@ -32,16 +57,67 @@ export default function Home() {
 
   // 1. Instant GPS Position Triangulation
   useEffect(() => {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) {
+      setLocationStatus('unavailable');
+      setLocationMessage(geolocationErrorMessage({ code: 0 }));
+      setSortMode('recent');
+      return;
+    }
+
+    const requestId = ++locationRequestId.current;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (locationRequestId.current !== requestId) return;
         setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setHasUserLocation(true);
+        setLocationStatus('ready');
+        setLocationMessage('');
       },
-      () => {},
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      (error) => {
+        if (locationRequestId.current !== requestId) return;
+        setLocationStatus('error');
+        setLocationMessage(geolocationErrorMessage(error));
+        setSortMode('recent');
+      },
+      GEOLOCATION_OPTIONS
     );
   }, []);
+
+  const handleSortByDistance = () => {
+    if (hasUserLocation) {
+      setSortMode('distance');
+      setLocationMessage('');
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      setLocationStatus('unavailable');
+      setLocationMessage(geolocationErrorMessage({ code: 0 }));
+      setSortMode('recent');
+      return;
+    }
+
+    setLocationStatus('loading');
+    setLocationMessage('');
+    const requestId = ++locationRequestId.current;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        if (locationRequestId.current !== requestId) return;
+        setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setHasUserLocation(true);
+        setLocationStatus('ready');
+        setLocationMessage('');
+        setSortMode('distance');
+      },
+      (error) => {
+        if (locationRequestId.current !== requestId) return;
+        setLocationStatus('error');
+        setLocationMessage(geolocationErrorMessage(error));
+        setSortMode('recent');
+      },
+      GEOLOCATION_OPTIONS
+    );
+  };
 
   useEffect(() => subscribeAreaFilter(next => {
     setUseRadius(next.enabled);
@@ -211,15 +287,34 @@ export default function Home() {
           <button
             type="button"
             aria-pressed={sortMode === 'distance'}
-            disabled={!hasUserLocation}
-            title={hasUserLocation ? 'Ordina per distanza dalla tua posizione' : 'Attiva la posizione per ordinare per distanza'}
-            onClick={() => setSortMode('distance')}
-            className={`flex min-w-0 items-center justify-center gap-2 rounded-md px-3 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${sortMode === 'distance' ? 'bg-[#10b981] text-black' : 'text-white/60 hover:bg-white/5 hover:text-white'}`}
+            disabled={locationStatus === 'loading'}
+            title="Ordina per distanza dalla tua posizione"
+            onClick={handleSortByDistance}
+            className={`flex min-w-0 items-center justify-center gap-2 rounded-md px-3 text-xs font-bold transition-colors disabled:cursor-wait disabled:opacity-70 ${sortMode === 'distance' ? 'bg-[#10b981] text-black' : 'text-white/60 hover:bg-white/5 hover:text-white'}`}
           >
             <MapPin className="h-4 w-4 shrink-0" />
-            <span>Più vicini</span>
+            <span>{locationStatus === 'loading' ? 'Rilevo posizione…' : 'Più vicini'}</span>
           </button>
         </div>
+
+        {locationMessage && sortMode !== 'distance' && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold leading-relaxed text-amber-200"
+          >
+            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />
+            <span className="flex-1">{locationMessage}</span>
+            {locationStatus !== 'loading' && (
+              <button
+                type="button"
+                onClick={handleSortByDistance}
+                className="shrink-0 font-bold text-[#10b981] hover:text-emerald-300"
+              >
+                Riprova
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Incident Cards Stream */}
         {visibleIncidents.map((incident) => (
