@@ -1,447 +1,599 @@
 import React, { useState, useEffect } from 'react';
-import { X, ShieldCheck, FileText, Lock, Building, Scale, AlertTriangle, FileCode } from 'lucide-react';
+import { X, ShieldCheck, FileText, Lock, Building, Scale, Cookie } from 'lucide-react';
+
+const LAST_UPDATE = '29 dicembre 2026';
+
+const TAB_LABELS = {
+  terms: 'Termini di servizio',
+  privacy: 'Informativa privacy',
+  cookie: 'Cookie policy',
+  moderation: 'Moderazione',
+  institutional: 'Fonti e dati',
+};
 
 export default function LegalModal({ isOpen, onClose, initialTab = 'privacy' }) {
-  const normalizeTab = (tab) => (tab === 'sources' ? 'institutional' : tab);
+  const normalizeTab = (tab) => {
+    if (tab === 'sources') return 'institutional';
+    if (!TAB_LABELS[tab]) return 'privacy';
+    return tab;
+  };
   const [activeTab, setActiveTab] = useState(() => normalizeTab(initialTab));
 
   useEffect(() => {
     setActiveTab(normalizeTab(initialTab));
   }, [initialTab]);
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
+  const tabs = [
+    { id: 'privacy', label: 'Informativa privacy', icon: Lock },
+    { id: 'cookie', label: 'Cookie policy', icon: Cookie },
+    { id: 'terms', label: 'Termini di servizio', icon: FileText },
+    { id: 'moderation', label: 'Moderazione', icon: Scale },
+    { id: 'institutional', label: 'Fonti e dati', icon: Building },
+  ];
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-2xl animate-in fade-in duration-300">
-      
-      {/* Modal Outer Container */}
-      <div className="relative w-full max-w-5xl h-[90vh] bg-[#09090b] border border-white/20 rounded-[2.5rem] shadow-[0_30px_100px_rgba(0,0,0,0.95)] flex flex-col overflow-hidden text-white font-sans" style={{ fontFamily: "'Funnel Display', sans-serif" }}>
-        
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-2xl animate-in fade-in duration-300"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="legal-modal-title"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-5xl h-[90vh] bg-[#09090b] border border-white/20 rounded-[2rem] sm:rounded-[2.5rem] shadow-[0_30px_100px_rgba(0,0,0,0.95)] flex flex-col overflow-hidden text-white font-sans"
+        style={{ fontFamily: "'Funnel Display', sans-serif" }}
+        onClick={(event) => event.stopPropagation()}
+      >
         {/* Modal Header */}
-        <div className="px-6 py-5 border-b border-white/10 flex items-center justify-between bg-[#111116] shrink-0">
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-2xl bg-[#10b981]/15 flex items-center justify-center text-[#10b981] border border-[#10b981]/30 shadow-[0_0_20px_rgba(16,185,129,0.2)]">
-              <ShieldCheck className="w-6 h-6" />
+        <div className="px-5 sm:px-6 py-4 sm:py-5 border-b border-white/10 flex items-center justify-between gap-3 bg-[#111116] shrink-0">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-10 h-10 shrink-0 rounded-2xl bg-[#10b981]/15 flex items-center justify-center text-[#10b981] border border-[#10b981]/30">
+              <ShieldCheck className="w-6 h-6" aria-hidden="true" />
             </div>
-            <div>
-              <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+            <div className="min-w-0">
+              <h2 id="legal-modal-title" className="text-base sm:text-xl font-bold tracking-tight text-white truncate">
                 Centro Legale & Trasparenza Sentinel
-                <span className="text-[10px] font-mono bg-white/10 text-white/70 px-2 py-0.5 rounded-full border border-white/15">v2.4 — 2026</span>
               </h2>
-              <p className="text-xs text-white/50">Condizioni Generali di Contratto, Privacy GDPR (UE 2016/679) & Politiche di Moderazione</p>
+              <p className="text-[11px] sm:text-xs text-white/50 truncate">
+                Privacy, cookie, termini, moderazione e fonti · aggiornato al {LAST_UPDATE}
+              </p>
             </div>
           </div>
 
-          <button 
+          <button
+            type="button"
             onClick={onClose}
-            className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/70 hover:text-white transition-all border border-white/10 hover:scale-105"
+            aria-label="Chiudi documento legale"
+            className="w-10 h-10 shrink-0 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/70 hover:text-white transition-all border border-white/10"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-2 px-6 pt-3 pb-2 border-b border-white/10 bg-[#0c0c0f] overflow-x-auto shrink-0 scrollbar-none">
-          <button
-            onClick={() => setActiveTab('terms')}
-            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 border ${
-              activeTab === 'terms' 
-                ? 'bg-[#10b981] text-black border-[#10b981] shadow-[0_0_25px_rgba(16,185,129,0.3)]' 
-                : 'text-white/60 border-transparent hover:text-white hover:bg-white/5'
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            Termini e Condizioni di Servizio (20 Articoli)
-          </button>
-
-          <button
-            onClick={() => setActiveTab('privacy')}
-            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 border ${
-              activeTab === 'privacy' 
-                ? 'bg-[#10b981] text-black border-[#10b981] shadow-[0_0_25px_rgba(16,185,129,0.3)]' 
-                : 'text-white/60 border-transparent hover:text-white hover:bg-white/5'
-            }`}
-          >
-            <Lock className="w-4 h-4" />
-            Informativa Privacy GDPR (UE 2016/679)
-          </button>
-
-          <button
-            onClick={() => setActiveTab('moderation')}
-            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 border ${
-              activeTab === 'moderation' 
-                ? 'bg-[#10b981] text-black border-[#10b981] shadow-[0_0_25px_rgba(16,185,129,0.3)]' 
-                : 'text-white/60 border-transparent hover:text-white hover:bg-white/5'
-            }`}
-          >
-            <Scale className="w-4 h-4" />
-            Politica di Moderazione Preventiva
-          </button>
-
-          <button
-            onClick={() => setActiveTab('institutional')}
-            className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 border ${
-              activeTab === 'institutional' 
-                ? 'bg-[#10b981] text-black border-[#10b981] shadow-[0_0_25px_rgba(16,185,129,0.3)]' 
-                : 'text-white/60 border-transparent hover:text-white hover:bg-white/5'
-            }`}
-          >
-            <Building className="w-4 h-4" />
-            Fonti Ufficiali & Attribuzioni
-          </button>
+        <div className="flex items-center gap-2 px-4 sm:px-6 py-3 border-b border-white/10 bg-[#0c0c0f] overflow-x-auto shrink-0">
+          {tabs.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveTab(id)}
+              aria-pressed={activeTab === id}
+              className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 border ${
+                activeTab === id
+                  ? 'bg-[#10b981] text-black border-[#10b981]'
+                  : 'text-white/60 border-transparent hover:text-white hover:bg-white/5'
+              }`}
+            >
+              <Icon className="w-4 h-4" aria-hidden="true" />
+              {label}
+            </button>
+          ))}
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 p-6 md:p-10 overflow-y-auto space-y-8 text-sm text-white/80 font-light leading-relaxed scrollbar-thin scrollbar-thumb-white/20">
-          
-          {/* TAB 1: TERMINI E CONDIZIONI COMPLETI (20 ARTICOLI) */}
-          {activeTab === 'terms' && (
-            <div className="space-y-8 animate-in fade-in duration-200">
-              
-              <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-between">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-widest text-[#10b981]">Documento Legale Vincolante /</span>
-                  <h3 className="text-lg font-bold text-white mt-1">Condizioni Generali di Contratto e Licenza d'Uso Sentinel</h3>
-                </div>
-                <span className="text-xs text-white/40 font-mono">Ultimo aggiornamento: Luglio 2026</span>
-              </div>
+        <div className="flex-1 p-5 sm:p-8 md:p-10 overflow-y-auto space-y-8 text-sm text-white/80 font-light leading-relaxed">
 
-              <div className="space-y-6">
-                
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 1 — Inquadramento e Oggetto del Contratto</h4>
-                  <p>
-                    Il presente documento disciplina i "Termini e Condizioni Generali di Utilizzo e Abbonamento ai Servizi Informatici Sentinel" ("Accordo" o "Termini"), stipulati tra l'utente finale ("Utente") e <strong>Sentinel Inc. / Sentinel Italy S.r.l. Benefit Company</strong> (C.F. e P.IVA 16894320968, con sede legale in Milano, Via Manzoni 14 - "Sentinel" o "Fornitore").
-                  </p>
-                  <p className="mt-2">
-                    Sentinel è un'applicazione informatica e web-app personalizzata che offre funzioni sociali, mappature vettoriali 3D e strumenti partecipati per la rappresentazione geografica temporale di allarmi di pubblica utilità, viabilità, Protezione Civile ed eventi territoriali derivati da fonti pubbliche istituzionali e segnalazioni verificate dalla community.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 2 — Requisiti di Idoneità ed Accettazione</h4>
-                  <p>
-                    Per accedere e utilizzare i Servizi Sentinel, l'Utente dichiara sotto propria responsabilità di:
-                  </p>
-                  <ul className="list-disc pl-5 mt-2 space-y-1 text-white/70">
-                    <li>Avere raggiunto la maggiore età secondo la legge del proprio Stato di nazionalità;</li>
-                    <li>Possedere la piena capacità giuridica di agire e di stipulare contratti vincolanti;</li>
-                    <li>Fornire informazioni veritiere, accurate e complete al momento dell'iscrizione.</li>
-                  </ul>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 3 — Variazione Unilaterale degli Accordi</h4>
-                  <p>
-                    Sentinel si riserva il diritto di apportare modifiche unilaterali ai presenti Termini per giustificati motivi, quali il miglioramento delle funzionalità tecniche, l'adeguamento normativo (GDPR / Cyber Resilience Act) o la garanzia della sicurezza della rete. Le variazioni saranno notificate con preavviso congruo all'Utente all'interno della piattaforma. L'utilizzo continuativo del Servizio costituisce accettazione espressa delle modifiche.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 4 — Licenza d'Uso Personale e Divieto di Commercializzazione</h4>
-                  <p>
-                    Con l'attivazione del Servizio (gratuito o in abbonamento), Sentinel concede all'Utente una licenza limitata, non esclusiva, personale, non trasferibile e revocabile di utilizzo dell'applicazione. È fatto espresso divieto all'Utente di cedere la licenza a terzi, effettuare il reverse engineering, decompilare, estrarre o commercializzare i dati o il codice di Sentinel senza la preventiva autorizzazione scritta del Fornitore.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 5 — Trattamento dei Dati sulle Allerte e Origine delle Fonti</h4>
-                  <p>
-                    Le allerte e le notizie rappresentate su Sentinel provengono da: (a) Fonti Pubbliche Istituzionali (INGV, Protezione Civile, Ministero delle Infrastrutture) di comprovata autorevolezza; (b) Segnalazioni partecipate degli Utenti sottoposte al filtro preventivo di moderazione a 2 livelli (Filtro algoritmico + Crowd-Karma).
-                  </p>
-                  <p className="mt-2 text-[#10b981]">
-                    A differenza di piattaforme di scraping non controllato, Sentinel applica un rigido filtro di veridicità preventiva che esclude categoricamente opinioni, dettagli discriminatori e fake news prima che giungano sulla mappa.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 6 — Condizioni dei Pacchetti di Abbonamento e Recesso (Cooling-Off Period)</h4>
-                  <p>
-                    L'applicazione base di Sentinel è fornita a titolo gratuito. Qualora l'Utente acquisti pacchetti premium aziendali o B2B:
-                  </p>
-                  <ul className="list-disc pl-5 mt-2 space-y-1 text-white/70">
-                    <li>Gli abbonamenti si rinnovano automaticamente alla scadenza del periodo prescelto;</li>
-                    <li>L'Utente ha il diritto di recedere dal contratto entro 14 (quattordici) giorni dall'adesione (Periodo di Ripensamento - Cooling-Off Period) senza alcuna penale;</li>
-                    <li>La disattivazione del rinnovo automatico ha effetto dal primo giorno successivo alla scadenza del periodo in corso.</li>
-                  </ul>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 7 — Tracciamento in Locale e Garanzia Privacy</h4>
-                  <p>
-                    L'Utente autorizza l'utilizzo del sensore di geolocalizzazione del proprio dispositivo esclusivamente in locale ed in tempo reale per la delimitazione delle allerte pertinenti nel proprio perimetro di percorrenza. Sentinel non memorizza la cronologia degli spostamenti individuali su server remoti.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 8 — Obblighi dell'Utente e Divieto di Procurato Allarme</h4>
-                  <p>
-                    L'Utente si impegna a non utilizzare la piattaforma per l'invio di allerte dolosamente false, ingannevoli o diffamatorie. La violazione dell'obbligo comporta il ban immediato del dispositivo e, nei casi previsti dall'Art. 658 c.p. (procurato allarme presso l'Autorità), la segnalazione agli organi di Polizia Giudiziaria.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 9 — Limitazione di Responsabilità (Integrazione e Non Sostituzione 112)</h4>
-                  <p>
-                    Sentinel costituisce uno strumento informativo partecipato di supporto civico e non sostituisce in alcun caso i Numeri Unici di Emergenza Nazionali ed Europei (112, 113, 115, 118). Il Fornitore non risponde di eventuali danni derivanti da interruzioni di rete mobile, cause di forza maggiore o decisioni dell'Utente basate sulle informazioni consultate.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 10 — Account Aziendali ed Enti Istituzionali</h4>
-                  <p>
-                    Qualora un account sia creato in nome e per conto di un Ente, Comune o Società, il sottoscrittore dichiara di possedere i poteri di rappresentanza necessari ad impegnare l'organizzazione alle presenti Condizioni Generali.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 11 — Proprietà Intellettuale e Marchi Registrati</h4>
-                  <p>
-                    Il marchio registrato "Sentinel", i loghi, il design vettoriale 3D, gli algoritmi di moderazione e le interfacce utente sono di proprietà esclusiva di Sentinel Inc. È vietata qualsiasi riproduzione anche parziale senza autorizzazione.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 12 — Sospensione e Manutenzione Programmata</h4>
-                  <p>
-                    Sentinel si impegna a garantire una disponibilità del servizio pari al 99.8%. Per interventi di manutenzione straordinaria, il Fornitore darà comunicazione preventiva con avviso visibile sulla piattaforma.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 13 — Sistema Karma di Validazione Community</h4>
-                  <p>
-                    L'affidabilità di ciascun Utente è determinata dal punteggio dinamico "Karma". L'invio di segnalazioni confermate attribuisce punteggio; la smentita o il riscontro negativo comporta il declassamento e la perdita temporanea o definitiva della facoltà di segnalazione.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 14 — Esclusione di Diritti a Terzi</h4>
-                  <p>
-                    I presenti Accordi producono effetti esclusivamente tra l'Utente e Sentinel Inc. e non attribuiscono alcun diritto a soggetti terzi non aderenti.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 15 — Clausola di Salvaguardia e Nullità Parziale</h4>
-                  <p>
-                    L'eventuale invalidità o inefficacia di una o più clausole del presente contratto non pregiudica la validità dell'intero accordo, che continuerà ad avere pieno effetto per la parte non interessata dalla nullità.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 16 — Manleva dell'Utente</h4>
-                  <p>
-                    L'Utente si impegna a manlevare e tenere indenne Sentinel Inc., i suoi amministratori ed i suoi collaboratori da qualsiasi perdita, danno, responsabilità o spesa legale derivante dall'utilizzo illecito del Servizio o dalla violazione dei presenti Termini.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 17 — Durata e Recesso in Qualsiasi Momento</h4>
-                  <p>
-                    Il presente Contratto produce effetti a tempo indeterminato. L'Utente ha il diritto di recedere in qualsiasi momento eliminando l'applicazione o disattivando il proprio account.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 18 — Assistenza Clienti e Risoluzione Controversie</h4>
-                  <p>
-                    Per richieste di assistenza o chiarimenti contrattuali, l'Utente può fare riferimento alla sezione "Contatti" del sito ufficiale o scrivere a <span className="text-[#10b981] font-mono">support@sentinel-app.it</span>. Le controversie saranno sottoposte a un preventivo tentativo di conciliazione amichevole.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 19 — Legge Applicabile e Foro Competente Esclusivo</h4>
-                  <p>
-                    I presenti Termini sono regolati in via esclusiva dalla <strong>Legge Italiana</strong>. Per qualsiasi controversia inerente la validità, interpretazione ed esecuzione del presente Contratto, il Foro competente in via esclusiva è il <strong>Foro di Milano (Italia)</strong>.
-                  </p>
-                </section>
-
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Art. 20 — Domicilio Legale ed Elegibile</h4>
-                  <p>
-                    Per ogni effetto di legge, Sentinel Inc. elegge domicilio presso la propria sede legale in Milano (MI), Via Manzoni 14, PEC: <span className="text-[#10b981] font-mono">sentinel@pec.it</span>.
-                  </p>
-                </section>
-
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: INFORMATIVA PRIVACY GDPR COMPLETA */}
+          {/* ============================== PRIVACY ============================== */}
           {activeTab === 'privacy' && (
-            <div className="space-y-8 animate-in fade-in duration-200">
-              
-              <div className="p-5 rounded-2xl bg-[#10b981]/10 border border-[#10b981]/30 flex items-start gap-4">
-                <ShieldCheck className="w-6 h-6 text-[#10b981] shrink-0 mt-0.5" />
+            <div className="space-y-7 animate-in fade-in duration-200">
+              <div className="p-5 rounded-2xl bg-[#10b981]/10 border border-[#10b981]/30 flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-[#10b981] shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <h3 className="text-base font-bold text-white mb-1">Informativa sul Trattamento dei Dati Personali (Art. 13-14 GDPR UE 2016/679)</h3>
-                  <p className="text-xs text-white/80">
-                    Sentinel adotta un'architettura <strong>Zero-Tracking Profilante</strong>. La posizione GPS dell'Utente è elaborata in memoria volatile (RAM) a livello del singolo dispositivo e non viene mai archiviata nei server centrali per la creazione di profili commerciali.
+                  <h3 className="text-base font-bold text-white">Informativa sul trattamento dei dati personali</h3>
+                  <p className="text-xs text-white/70 mt-1">
+                    Ai sensi degli articoli 13 e 14 del Regolamento (UE) 2016/679 (GDPR). Ultimo aggiornamento: {LAST_UPDATE}.
+                    Questa informativa descrive solo i trattamenti realmente effettuati da Sentinel.
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-6">
-                
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">1. Titolare del Trattamento e DPO (Data Protection Officer)</h4>
-                  <p>
-                    Il Titolare del Trattamento è <strong>Sentinel Inc. / Sentinel Italy S.r.l.</strong>, con sede in Milano, Via Manzoni 14. Email di contatto: <span className="text-[#10b981] font-mono font-semibold">privacy@sentinel-app.it</span>. Il Responsabile della Protezione dei Dati (DPO) è contattabile direttamente alla PEC: <span className="text-[#10b981] font-mono font-semibold">dpo.sentinel@pec.it</span>.
-                  </p>
-                </section>
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">1. Titolare del trattamento</h4>
+                <p>
+                  Il Titolare è <strong>Niki Hammond</strong>, persona fisica con domicilio a <strong>Verona (VR), Italia</strong>.
+                  Partita IVA non ancora attribuita. Per qualsiasi richiesta relativa ai dati personali:
+                  {' '}<a href="mailto:sentinelappsecurity@gmail.com" className="text-[#10b981] font-mono font-semibold underline underline-offset-2">sentinelappsecurity@gmail.com</a>.
+                </p>
+                <p className="mt-2 text-white/65">
+                  Non è stato nominato un Responsabile della Protezione dei Dati (DPO): l&apos;attività non rientra nei casi
+                  di nomina obbligatoria e ogni richiesta può essere inviata direttamente al Titolare.
+                </p>
+              </section>
 
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">2. Tipologia di Dati Trattati e Specifiche Tecniche</h4>
-                  <ul className="list-disc pl-5 space-y-2 text-white/70">
-                    <li><strong>Dati di Posizione GPS Istantanea (Local-Only)</strong>: Utilizzati per calcolare i perimetri di rischio attorno all'Utente. La posizione non viene inviata a server esterni né salvata su database.</li>
-                    <li><strong>Dati di Navigazione Tecnica</strong>: Indirizzi IP cifrati e salvati temporaneamente (massimo 7 giorni) al solo fine di difesa contro attacchi DDoS e minacce informatiche alla rete.</li>
-                    <li><strong>Dati di Segnalazione Partecipata</strong>: Oggetto, luogo indicativo ed orario degli eventi di pubblica utilità inviati dall'Utente. Nessun dato identificativo dell'Utente è visibile sulla mappa pubblica.</li>
-                  </ul>
-                </section>
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">2. Dati trattati, finalità, basi giuridiche e conservazione</h4>
+                <ul className="space-y-4 text-white/70">
+                  <li>
+                    <strong className="text-white">Modulo Contatti.</strong> Nome, indirizzo email, tipo di richiesta (azienda, ente o privato),
+                    città (facoltativa) e messaggio. I dati sono inviati al backend e notificati via email alla casella del Titolare;
+                    se il servizio email funziona, ricevi un&apos;email di conferma. <em>Finalità:</em> rispondere alla richiesta e gestire
+                    eventuali contatti commerciali o informativi. <em>Base giuridica:</em> misure precontrattuali adottate su tua richiesta
+                    (art. 6(1)(b) GDPR) o legittimo interesse a rispondere (art. 6(1)(f) GDPR). <em>Conservazione:</em> i messaggi restano nella
+                    casella di posta del Titolare per il tempo necessario a gestire la richiesta e vengono cancellati su richiesta o, in assenza
+                    di seguito, entro 12 mesi dall&apos;ultimo contatto, salvo obblighi di legge. Non sono salvati in un database strutturato.
+                  </li>
+                  <li>
+                    <strong className="text-white">Lista d&apos;attesa (aggiornamenti per città).</strong> Indirizzo email, città indicata,
+                    origine dell&apos;iscrizione e date di iscrizione/aggiornamento. I dati sono salvati in un database ospitato da Render;
+                    la notifica al Titolare e l&apos;eventuale email di conferma sono inviate tramite Resend. <em>Finalità:</em> informarti
+                    sugli aggiornamenti o sulla disponibilità di Sentinel nella città indicata. <em>Base giuridica:</em> consenso
+                    (art. 6(1)(a) GDPR). <em>Conservazione:</em> fino a revoca del consenso o richiesta di cancellazione. Puoi chiedere
+                    la cancellazione scrivendo a sentinelappsecurity@gmail.com. Inviare di nuovo il modulo con la stessa email aggiorna
+                    città e data di iscrizione.
+                  </li>
+                  <li>
+                    <strong className="text-white">Account e accesso con codice OTP.</strong> Indirizzo email (il login via SMS non è attivo),
+                    codice di verifica monouso, nome, cognome e anno di nascita se forniti, punteggio Karma, date di creazione
+                    account e ultimo accesso. <em>Finalità:</em> creare e gestire l&apos;account, autenticarti e collegare le segnalazioni inviate
+                    da te. <em>Base giuridica:</em> esecuzione del servizio (art. 6(1)(b) GDPR) e, per i dati facoltativi di profilo, consenso
+                    (art. 6(1)(a) GDPR). <em>Conservazione:</em> fino all&apos;eliminazione dell&apos;account dal Profilo o su richiesta via email.
+                    Il codice OTP è salvato solo in memoria, in forma di hash, per 5 minuti e non viene scritto nel database.
+                  </li>
+                  <li>
+                    <strong className="text-white">Segnalazioni della community.</strong> Titolo, descrizione, categoria, gravità, coordinate GPS,
+                    città, eventuale indirizzo e immagini caricate. Le coordinate e il luogo fanno parte della segnalazione e possono essere
+                    mostrati pubblicamente. Se invii la segnalazione da un account autenticato, la segnalazione è collegata al tuo account;
+                    senza account resta anonima. <em>Finalità:</em> pubblicare e moderare la segnalazione, prevenire abusi e falsi allarmi.
+                    <em>Base giuridica:</em> esecuzione del servizio e consenso all&apos;invio (art. 6(1)(b) e 6(1)(a) GDPR); legittimo interesse
+                    alla moderazione e alla sicurezza (art. 6(1)(f) GDPR). <em>Conservazione:</em> le segnalazioni della community restano
+                    pubblicate finché non vengono rimosse o eliminate; eliminando l&apos;account dal Profilo vengono eliminate anche le segnalazioni
+                    collegate e i relativi media. I registri di moderazione associati all&apos;account vengono eliminati con esso. Non pubblicare
+                    volti, targhe, nomi o dati personali di terzi.
+                  </li>
+                  <li>
+                    <strong className="text-white">Posizione del dispositivo e mappe.</strong> La posizione GPS è richiesta dal browser solo quando
+                    premi tu un comando che la richiede (ad esempio &ldquo;Rileva posizione&rdquo; o la creazione di una segnalazione). Le coordinate
+                    servono a centrare la mappa, calcolare il raggio e compilare la segnalazione. Le mappe interattive Mapbox vengono caricate solo
+                    dopo il tuo consenso alla categoria &ldquo;Mappe di terze parti&rdquo;; senza consenso nessuna richiesta viene inviata a Mapbox.
+                    <em>Base giuridica:</em> esecuzione del servizio per la posizione che scegli di usare (art. 6(1)(b) GDPR) e consenso per Mapbox
+                    (art. 6(1)(a) GDPR). <em>Conservazione:</em> la posizione usata solo per la mappa non viene salvata nei nostri database; se invii
+                    una segnalazione, le coordinate sono salvate con essa. Il consenso Mapbox dura 12 mesi, salvo modifica o revoca.
+                  </li>
+                  <li>
+                    <strong className="text-white">Log tecnici e sicurezza.</strong> Il backend riceve indirizzo IP, user agent, data/ora e dettagli
+                    tecnici delle richieste HTTP, usati per erogare il servizio, limitare gli abusi (contatori temporanei in memoria per 60 secondi)
+                    e garantire la sicurezza. <em>Base giuridica:</em> legittimo interesse (art. 6(1)(f) GDPR). <em>Conservazione:</em> i log
+                    tecnici sono gestiti dai fornitori di hosting secondo le proprie politiche di sicurezza; non li usiamo per profilazione.
+                  </li>
+                </ul>
+              </section>
 
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">3. Finalità e Base Giuridica del Trattamento</h4>
-                  <p>
-                    I dati personali sono trattati esclusivamente per l'erogazione del servizio di allerta tempestiva e protezione civica (Art. 6, par. 1, lett. b GDPR) e per il legittimo interesse del Titolare a proteggere la sicurezza della rete da frodi o abusi (Art. 6, par. 1, lett. f GDPR).
-                  </p>
-                </section>
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">3. Cookie, memorizzazione locale e analytics</h4>
+                <p className="text-white/70">
+                  Sentinel non usa strumenti di analytics, pixel pubblicitari, cookie di profilazione o newsletter. Le uniche memorizzazioni
+                  sul dispositivo sono tecniche o, per le mappe Mapbox, subordinate al tuo consenso. Il dettaglio è nella scheda
+                  <button type="button" onClick={() => setActiveTab('cookie')} className="mx-1 text-[#10b981] underline underline-offset-2">Cookie policy</button>.
+                </p>
+              </section>
 
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">4. Luogo di Trattamento e Trasferimento Extra-UE</h4>
-                  <p>
-                    Tutti i dati trattati da Sentinel risiedono esclusivamente all'interno dell'Unione Europea presso data center ubicati a Francoforte (Germania) e Milano (Italia). <strong>Nessun dato viene trasferito in Paesi Extra-UE o soggetti al Cloud Act statunitense.</strong>
-                  </p>
-                </section>
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">4. Destinatari e fornitori</h4>
+                <p className="text-white/70">
+                  I dati sono trattati dal Titolare e dai seguenti fornitori tecnici, nominati responsabili del trattamento ai sensi
+                  dell&apos;art. 28 GDPR nella misura in cui trattano dati personali per suo conto:
+                </p>
+                <ul className="list-disc pl-5 mt-2 space-y-1.5 text-white/70">
+                  <li><strong>Vercel</strong> — hosting del sito e del frontend;</li>
+                  <li><strong>Render</strong> — hosting del backend e del database;</li>
+                  <li><strong>Resend</strong> — invio delle email transazionali (codici OTP, conferme, notifiche al Titolare);</li>
+                  <li><strong>Mapbox</strong> — mappe interattive, attivate solo se acconsenti alla categoria &ldquo;Mappe di terze parti&rdquo;.</li>
+                </ul>
+                <p className="mt-2 text-white/65">
+                  Per la geocodifica lato server di toponimi pubblici contenuti nelle notizie, il backend può interrogare Nominatim
+                  (OpenStreetMap) inviando solo il nome del luogo, senza dati riferibili agli utenti.
+                </p>
+                <p className="mt-2 text-white/65">
+                  Questi fornitori possono trattare dati anche fuori dall&apos;Unione Europea, in particolare negli Stati Uniti. Dove richiesto,
+                  il trasferimento si basa sugli strumenti previsti dal GDPR e dalle rispettive informative (clausole contrattuali standard
+                  e/o Data Privacy Framework applicabile al fornitore). Puoi chiedere maggiori dettagli all&apos;indirizzo del Titolare.
+                </p>
+              </section>
 
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">5. Misure di Sicurezza Cifrata (AES-256 e TLS 1.3)</h4>
-                  <p>
-                    I dati gestiti sono protetti con cifratura <strong>AES-256 a riposo</strong> e canali di trasmissione protetti tramite <strong>TLS 1.3 con HSTS ed Encryption At Rest</strong>.
-                  </p>
-                </section>
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">5. Sicurezza</h4>
+                <p className="text-white/70">
+                  Adottiamo misure tecniche e organizzative ragionevoli e commisurate al servizio: connessioni HTTPS tra browser e servizi,
+                  token di sessione per l&apos;accesso, codici OTP monouso con scadenza di 5 minuti salvati solo in memoria come hash, accesso
+                  al database limitato al Titolare e ai fornitori di hosting. Nessun sistema è immune da rischi: in caso di violazione dei dati
+                  adempiamo agli obblighi degli articoli 33 e 34 GDPR.
+                </p>
+              </section>
 
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">6. Diritti dell'Interessato (Art. 15-22 del Regolamento UE 2016/679)</h4>
-                  <p>
-                    L'Utente ha il diritto di esercitare in qualsiasi momento i propri diritti previsti dal GDPR:
-                  </p>
-                  <ul className="list-disc pl-5 mt-2 space-y-1 text-white/70">
-                    <li>Diritto di Accesso (Art. 15) e Rettifica (Art. 16);</li>
-                    <li>Diritto alla Cancellazione / Diritto all'Oblio (Art. 17);</li>
-                    <li>Diritto di Limitazione del Trattamento (Art. 18) e Portabilità (Art. 20);</li>
-                    <li>Diritto di Opposizione (Art. 21) ed esonero da processi decisionali automatizzati.</li>
-                  </ul>
-                  <p className="mt-2">
-                    Per esercitare tali diritti è sufficiente inviare una richiesta formale a <span className="text-[#10b981] font-mono">dpo@sentinel-app.it</span>. Risposta garantita entro 72 ore.
-                  </p>
-                </section>
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">6. I tuoi diritti</h4>
+                <p className="text-white/70">
+                  Puoi esercitare in qualsiasi momento i diritti previsti dagli articoli 15-22 GDPR: accesso, rettifica, cancellazione,
+                  limitazione del trattamento, portabilità, opposizione e revoca del consenso (senza pregiudicare la liceità del trattamento
+                  basato sul consenso prima della revoca). Puoi eliminare direttamente l&apos;account dal <strong>Profilo</strong>; per la lista
+                  d&apos;attesa e per ogni altra richiesta scrivi a
+                  {' '}<a href="mailto:sentinelappsecurity@gmail.com" className="text-[#10b981] font-mono underline underline-offset-2">sentinelappsecurity@gmail.com</a>.
+                  Risponderemo senza ingiustificato ritardo e di norma entro un mese (art. 12 GDPR), prorogabile nei casi previsti.
+                </p>
+                <p className="mt-2 text-white/65">
+                  Se ritieni che il trattamento violi la normativa, puoi proporre reclamo al Garante per la protezione dei dati personali
+                  (<a href="https://www.garanteprivacy.it" target="_blank" rel="noopener noreferrer" className="text-[#10b981] underline underline-offset-2">www.garanteprivacy.it</a>)
+                  o all&apos;autorità di controllo del tuo Paese di residenza.
+                </p>
+              </section>
 
-              </div>
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">7. Minori e modifiche</h4>
+                <p className="text-white/70">
+                  Sentinel non è destinato a minori di 14 anni e non raccogliamo consapevolmente i loro dati. Se ritieni che un minore
+                  abbia inviato dati personali, scrivici e li cancelleremo.
+                </p>
+                <p className="mt-2 text-white/70">
+                  Le modifiche a questa informativa saranno pubblicate in questa finestra con la nuova data di aggiornamento. In caso di
+                  modifiche sostanziali lo segnaleremo in modo visibile sul sito.
+                </p>
+              </section>
             </div>
           )}
 
-          {/* TAB 3: POLITICA DI MODERAZIONE PREVENTIVA */}
-          {activeTab === 'moderation' && (
-            <div className="space-y-8 animate-in fade-in duration-200">
-              
+          {/* ============================== COOKIE ============================== */}
+          {activeTab === 'cookie' && (
+            <div className="space-y-7 animate-in fade-in duration-200">
               <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10">
-                <span className="text-xs font-bold uppercase tracking-widest text-[#10b981]">Ethical Moderation Policy /</span>
-                <h3 className="text-lg font-bold text-white mt-1">Manifesto e Regolamento di Moderazione Preventiva Sentinel</h3>
+                <span className="text-xs font-bold uppercase tracking-widest text-[#10b981]">Cookie &amp; memorizzazione locale /</span>
+                <h3 className="text-lg font-bold text-white mt-1">Informativa cookie e preferenze</h3>
+                <p className="text-xs text-white/60 mt-1">Ultimo aggiornamento: {LAST_UPDATE}</p>
               </div>
 
-              <div className="space-y-6">
-                
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">1. Architettura di Moderazione a Due Livelli (Tier-1 + Tier-2)</h4>
-                  <p>
-                    Sentinel non consente la pubblicazione diretta non filtrata di segnalazioni sulla mappa. Ogni evento segue una procedura a due fasi:
-                  </p>
-                  <ul className="list-disc pl-5 mt-2 space-y-2 text-white/70">
-                    <li><strong>Tier-1 (Filtro Algoritmico Preventivo)</strong>: Analisi sintattica immediata che intercetta e rifiuta automaticamente testi contenenti espressioni d'odio, calunnie, nomi di persone fisiche non pubbliche, stereotipi di genere, etnici o religiosi.</li>
-                    <li><strong>Tier-2 (Validazione Karma & Fonti Istituzionali)</strong>: Assegnazione di priorità in base al punteggio Karma degli Utenti presenti nella stessa area o riscontro incrociato con i bollettini ufficiali.</li>
-                  </ul>
-                </section>
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Cosa non usiamo</h4>
+                <p className="text-white/70">
+                  Sentinel non installa cookie pubblicitari, cookie di profilazione, pixel di tracciamento o strumenti di analytics
+                  (nessun Google Analytics, Vercel Analytics, Meta Pixel o simili). Non condividiamo dati con inserzionisti.
+                </p>
+              </section>
 
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">2. Standard "Dati Oggettivi, Zero Pregiudizi"</h4>
-                  <p>
-                    Ogni allerta approvata su Sentinel contiene esclusivamente fatti verificabili delimitati dalla formula <strong>"Cosa, Dove, Quando"</strong> (es. *Cantiere Stradale in Via Manzoni, segnalato alle 10:15*). È categoricamente esclusa qualsiasi descrizione soggettiva o profilante dei soggetti coinvolti.
-                  </p>
-                </section>
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Categorie</h4>
+                <div className="space-y-3">
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                    <h5 className="text-sm font-bold text-white">1. Necessari — sempre attivi</h5>
+                    <p className="mt-1 text-xs text-white/65 leading-relaxed">
+                      Memorizzazione tecnica del browser necessaria al funzionamento e alla sicurezza del servizio: consenso cookie,
+                      lingua, tema, sessione di accesso, cache locale degli eventi, filtri, preferiti, impostazioni di notifica,
+                      bozze offline, stato degli avvisi letti e database IndexedDB per cache e segnalazioni offline.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-[#10b981]/25 bg-[#10b981]/5 p-4">
+                    <h5 className="text-sm font-bold text-white">2. Mappe di terze parti (Mapbox) — solo con consenso</h5>
+                    <p className="mt-1 text-xs text-white/65 leading-relaxed">
+                      Se attivi questa categoria, il browser carica le mappe interattive da Mapbox e invia a Mapbox dati tecnici
+                      della richiesta, tra cui indirizzo IP, user agent e dati di visualizzazione della mappa. Mapbox può impostare
+                      proprie memorizzazioni tecniche. Mapbox ha sede negli Stati Uniti. Se non acconsenti, le mappe restano
+                      sostituite da un riquadro locale e nessuna richiesta viene inviata a Mapbox; il feed eventi resta utilizzabile.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                    <h5 className="text-sm font-bold text-white">3. Statistiche e marketing — non utilizzati</h5>
+                    <p className="mt-1 text-xs text-white/65 leading-relaxed">
+                      Non sono presenti cookie o strumenti di statistica, marketing o profilazione.
+                    </p>
+                  </div>
+                </div>
+              </section>
 
-                <section>
-                  <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">3. Sospensione Temporanea e Ban del Karma</h4>
-                  <p>
-                    Gli Utenti che inviano allarmi intenzionalmente falsi subiscono la decurtazione del punteggio Karma. In caso di recidiva, il dispositivo viene contrassegnato con Ban Permanente ed interdetto dall'invio di allarmi.
-                  </p>
-                </section>
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Memorizzazioni tecniche sul dispositivo</h4>
+                <p className="text-white/65 text-xs mb-2">
+                  Di seguito le chiavi tecniche principali. Restano sul tuo dispositivo fino a cancellazione manuale dei dati del browser.
+                </p>
+                <div className="overflow-x-auto rounded-xl border border-white/10">
+                  <table className="w-full text-left text-[11px] leading-relaxed">
+                    <thead className="bg-white/[0.04] text-white/70">
+                      <tr>
+                        <th className="px-3 py-2 font-bold">Chiave / archivio</th>
+                        <th className="px-3 py-2 font-bold">Tipo</th>
+                        <th className="px-3 py-2 font-bold">Finalità</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5 text-white/60">
+                      <tr><td className="px-3 py-2 font-mono">sentinel_cookie_consent_v2</td><td className="px-3 py-2">localStorage</td><td className="px-3 py-2">Memorizza la tua scelta su cookie e mappe (validità 12 mesi).</td></tr>
+                      <tr><td className="px-3 py-2 font-mono">sentinel_lang, sentinel_theme</td><td className="px-3 py-2">localStorage</td><td className="px-3 py-2">Lingua e tema dell&apos;interfaccia.</td></tr>
+                      <tr><td className="px-3 py-2 font-mono">sentinel_auth_token, sentinel_user</td><td className="px-3 py-2">localStorage</td><td className="px-3 py-2">Sessione di accesso, solo se accedi con OTP.</td></tr>
+                      <tr><td className="px-3 py-2 font-mono">sentinel_live_*_v14, sentinel_geocoded_cache_v1</td><td className="px-3 py-2">localStorage / IndexedDB</td><td className="px-3 py-2">Cache locale degli eventi ricevuti dal backend e delle località già visualizzate.</td></tr>
+                      <tr><td className="px-3 py-2 font-mono">sentinel_area_filter_*, sentinelFeedSort</td><td className="px-3 py-2">localStorage</td><td className="px-3 py-2">Filtri e ordinamento del feed.</td></tr>
+                      <tr><td className="px-3 py-2 font-mono">sentinel_liked_incidents, sentinel_notify_settings</td><td className="px-3 py-2">localStorage</td><td className="px-3 py-2">Preferiti e raggio delle notifiche.</td></tr>
+                      <tr><td className="px-3 py-2 font-mono">sentinel_read_ids, sentinel_alert_dismissed_ids, sentinel_offline_drafts</td><td className="px-3 py-2">localStorage / sessionStorage</td><td className="px-3 py-2">Stato di lettura/avvisi e bozze non inviate.</td></tr>
+                      <tr><td className="px-3 py-2 font-mono">SentinelDB (db.incidents, db.reports)</td><td className="px-3 py-2">IndexedDB</td><td className="px-3 py-2">Cache locale e segnalazioni offline sul dispositivo.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-2 text-white/60 text-xs">
+                  Le chiavi di vecchie versioni (ad esempio il vecchio consenso o copie locali di messaggi di contatto/waitlist)
+                  vengono rimosse automaticamente all&apos;avvio.
+                </p>
+              </section>
 
-              </div>
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">Gestire o revocare il consenso</h4>
+                <p className="text-white/70">
+                  Alla prima visita puoi scegliere <strong>Accetta tutti</strong>, <strong>Rifiuta</strong> o <strong>Preferenze</strong>.
+                  Rifiutare ha la stessa semplicità di accettare e non blocca l&apos;uso di Sentinel. Puoi modificare o revocare la scelta
+                  in qualsiasi momento dal link <strong>Preferenze cookie</strong> nel footer o nel Profilo. Disattivando le mappe Mapbox,
+                  la mappa viene rimossa e sostituita dal riquadro locale; eventuali richieste già effettuate restano nei log di Mapbox
+                  secondo le sue politiche. Il consenso scade dopo 12 mesi e ti verrà richiesto di nuovo.
+                </p>
+              </section>
             </div>
           )}
 
-          {/* TAB 4: FONTI UFFICIALI E ATTRIBUZIONI */}
+          {/* ============================== TERMS ============================== */}
+          {activeTab === 'terms' && (
+            <div className="space-y-7 animate-in fade-in duration-200">
+              <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10">
+                <span className="text-xs font-bold uppercase tracking-widest text-[#10b981]">Termini di servizio /</span>
+                <h3 className="text-lg font-bold text-white mt-1">Condizioni di utilizzo di Sentinel</h3>
+                <p className="text-xs text-white/50 mt-1">Ultimo aggiornamento: {LAST_UPDATE}</p>
+              </div>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">1. Oggetto e gestore del servizio</h4>
+                <p className="text-white/70">
+                  Sentinel è un servizio informativo digitale gestito da <strong>Niki Hammond</strong>, Verona (VR), Italia,
+                  P.IVA non ancora attribuita, contattabile a
+                  {' '}<a href="mailto:sentinelappsecurity@gmail.com" className="text-[#10b981] font-mono underline underline-offset-2">sentinelappsecurity@gmail.com</a>.
+                  Utilizzando il sito o l&apos;app accetti questi termini.
+                </p>
+              </section>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">2. Natura del servizio e limiti</h4>
+                <p className="text-white/70">
+                  Sentinel raccoglie e mostra notizie, segnalazioni e eventi territoriali con indicazione di fonte e stato di verifica.
+                  È uno strumento di consapevolezza informativa: <strong>non è un servizio di emergenza</strong> e non sostituisce
+                  Protezione Civile, Forze dell&apos;Ordine, Vigili del Fuoco o soccorso sanitario. In caso di pericolo chiama il 112,
+                  il 115 o il 118.
+                </p>
+                <p className="mt-2 text-white/65">
+                  Le informazioni possono essere incomplete, imprecise, ritardate o in corso di verifica. Verifica sempre le fonti
+                  consultabili e le comunicazioni ufficiali prima di prendere decisioni.
+                </p>
+              </section>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">3. Accesso e account</h4>
+                <p className="text-white/70">
+                  Puoi consultare la landing e il feed anche senza account. Per accedere ad alcune funzioni puoi creare un account
+                  tramite codice OTP via email. Il login via SMS non è attivo. Sei responsabile di mantenere riservato il tuo accesso
+                  e di fornire dati veritieri; puoi eliminare l&apos;account dal Profilo o chiedendolo via email.
+                </p>
+              </section>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">4. Uso consentito</h4>
+                <p className="text-white/70">È vietato:</p>
+                <ul className="list-disc pl-5 mt-2 space-y-1.5 text-white/65">
+                  <li>inviare segnalazioni false, allarmi ingannevoli o contenuti offensivi, discriminatori, diffamatori o illeciti;</li>
+                  <li>pubblicare dati personali di terzi non necessari, volti, targhe o accuse verso singoli individui;</li>
+                  <li>tentare di aggirare limiti di richiesta, moderazione o misure di sicurezza;</li>
+                  <li>usare il servizio per attività di scraping massivo, rivendita o altre finalità non autorizzate.</li>
+                </ul>
+              </section>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">5. Segnalazioni e moderazione</h4>
+                <p className="text-white/70">
+                  Ogni segnalazione può essere filtrata automaticamente e/o rivista manualmente. Contenuti con immagini o gravità
+                  critica sono pubblicati solo dopo revisione. Possiamo rifiutare, rimuovere, limitare o sospendere segnalazioni e
+                  funzioni in caso di violazioni o abusi, senza obbligo di pubblicazione. Le regole sono descritte nella scheda
+                  <button type="button" onClick={() => setActiveTab('moderation')} className="mx-1 text-[#10b981] underline underline-offset-2">Moderazione</button>.
+                </p>
+              </section>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">6. Mappe di terze parti</h4>
+                <p className="text-white/70">
+                  Le mappe interattive sono fornite da Mapbox e vengono caricate solo dopo il tuo consenso. Senza consenso restano
+                  sostituite da un riquadro locale. L&apos;uso delle mappe è soggetto anche ai termini e alle politiche di Mapbox.
+                </p>
+              </section>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">7. Gratuità, funzioni future e modifiche</h4>
+                <p className="text-white/70">
+                  L&apos;uso attuale della piattaforma è gratuito. Eventuali offerte per aziende o enti saranno regolate da accordi separati.
+                  Possiamo modificare, sospendere o aggiornare funzioni e questi termini per esigenze tecniche, di sicurezza o normative:
+                  la versione aggiornata è pubblicata qui con la data di modifica. Se non accetti le modifiche puoi smettere di usare il servizio.
+                </p>
+              </section>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">8. Proprietà intellettuale</h4>
+                <p className="text-white/70">
+                  Il nome Sentinel, il logo, l&apos;interfaccia e il codice proprietario appartengono al Titolare o ai rispettivi autori.
+                  Notizie, immagini e marchi di terzi restano di chi li detiene e sono citati a scopo informativo secondo le fonti indicate.
+                  Le foto segnaposto in /stock sono usate secondo la licenza Unsplash.
+                </p>
+              </section>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">9. Disponibilità e responsabilità</h4>
+                <p className="text-white/70">
+                  Il servizio è fornito &ldquo;così com&apos;è&rdquo; e può essere temporaneamente non disponibile per manutenzione, guasti o
+                  cause fuori dal nostro controllo. Nei limiti consentiti dalla legge non rispondiamo di danni indiretti, perdite di dati
+                  o decisioni prese sulla base delle informazioni mostrate. Restano impregiudicati i diritti inderogabili dei consumatori
+                  e la responsabilità per dolo o colpa grave.
+                </p>
+              </section>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">10. Eliminazione account e dati</h4>
+                <p className="text-white/70">
+                  Puoi eliminare l&apos;account dal <strong>Profilo</strong> o scrivendo al Titolare. L&apos;eliminazione rimuove account,
+                  segnalazioni collegate, riferimenti di moderazione e l&apos;eventuale iscrizione alla lista d&apos;attesa con la stessa email.
+                  Per il dettaglio vedi l&apos;
+                  <button type="button" onClick={() => setActiveTab('privacy')} className="text-[#10b981] underline underline-offset-2">Informativa privacy</button>.
+                </p>
+              </section>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">11. Legge applicabile e foro</h4>
+                <p className="text-white/70">
+                  Questi termini sono regolati dalla legge italiana. Per le controversie con consumatori è competente il giudice
+                  del luogo di residenza o domicilio del consumatore secondo le norme inderogabili applicabili. Per gli altri soggetti
+                  è competente il Tribunale di Verona.
+                </p>
+              </section>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">12. Contatti</h4>
+                <p className="text-white/70">
+                  Per domande su questi termini o sul servizio:
+                  {' '}<a href="mailto:sentinelappsecurity@gmail.com" className="text-[#10b981] font-mono underline underline-offset-2">sentinelappsecurity@gmail.com</a>.
+                </p>
+              </section>
+            </div>
+          )}
+
+          {/* ============================== MODERATION ============================== */}
+          {activeTab === 'moderation' && (
+            <div className="space-y-7 animate-in fade-in duration-200">
+              <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10">
+                <span className="text-xs font-bold uppercase tracking-widest text-[#10b981]">Moderazione /</span>
+                <h3 className="text-lg font-bold text-white mt-1">Regole di moderazione delle segnalazioni</h3>
+                <p className="text-xs text-white/50 mt-1">Ultimo aggiornamento: {LAST_UPDATE}</p>
+              </div>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">1. Come vengono gestite le segnalazioni</h4>
+                <p className="text-white/70">
+                  Le segnalazioni della community non vengono pubblicate automaticamente senza controllo: il backend applica un filtro
+                  automatico sul testo e valuta il contenuto. Le segnalazioni con immagini o gravità critica sono messe in stato di
+                  &ldquo;in revisione&rdquo; e non compaiono nel feed pubblico finché non vengono approvate. Possiamo anche rivedere
+                  manualmente altre segnalazioni.
+                </p>
+              </section>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">2. Standard: fatti essenziali, zero pregiudizi</h4>
+                <p className="text-white/70">
+                  Una segnalazione dovrebbe descrivere fatti verificabili essenziali (cosa, dove, quando). Sono rifiutati o rimossi
+                  contenuti che contengono espressioni d&apos;odio, discriminazioni, calunnie, accuse verso persone non pubbliche,
+                  dati personali non necessari, volti, targhe o descrizioni soggettive di presunti colpevoli.
+                </p>
+              </section>
+
+              <section>
+                <h4 className="text-base font-bold text-white mb-2 text-[#10b981]">3. Conseguenze</h4>
+                <p className="text-white/70">
+                  Le segnalazioni non conformi possono essere bloccate, rimosse o messe in revisione. In caso di abusi ripetuti o
+                  falsi allarmi possiamo ridurre il punteggio Karma, limitare l&apos;invio di nuove segnalazioni o sospendere l&apos;account.
+                  Per chiedere chiarimenti o segnalare un errore di moderazione scrivi a
+                  {' '}<a href="mailto:sentinelappsecurity@gmail.com" className="text-[#10b981] font-mono underline underline-offset-2">sentinelappsecurity@gmail.com</a>.
+                </p>
+              </section>
+            </div>
+          )}
+
+          {/* ============================== SOURCES ============================== */}
           {activeTab === 'institutional' && (
-            <div className="space-y-8 animate-in fade-in duration-200">
-              
-              <p className="text-sm">
-                Sentinel integra e sincronizza flussi di dati pubblici aperti ed API verificate rilasciate dalle principali istituzioni italiane per garantire certezza e tempestività alle allerte territoriali.
+            <div className="space-y-7 animate-in fade-in duration-200">
+              <p className="text-sm text-white/70">
+                Sentinel aggrega contenuti pubblici e segnalazioni della community. Le notizie provenienti da canali istituzionali
+                sono distinte dalle notizie di stampa e dalle segnalazioni degli utenti, che restano da verificare. Il backend
+                legge periodicamente feed RSS pubblici e usa servizi di geocodifica per collocare i luoghi citati.
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10">
-                  <div className="text-xs font-bold text-[#10b981] uppercase tracking-wider mb-1">Rilevazione Sismica</div>
-                  <h4 className="font-bold text-white text-base mb-1">INGV — Istituto Nazionale Geofisica</h4>
+                  <div className="text-xs font-bold text-[#10b981] uppercase tracking-wider mb-1">Fonti istituzionali</div>
+                  <h4 className="font-bold text-white text-base mb-1">Protezione Civile, Vigili del Fuoco, Carabinieri, Polizia di Stato</h4>
                   <p className="text-xs text-white/60 leading-relaxed">
-                    Integrazione API diretta con il Centro Nazionale Terremoti dell'INGV per la segnalazione istantanea degli eventi sismici sul suolo italiano.
+                    Feed RSS pubblici dei rispettivi siti istituzionali, usati per aggiornamenti su allerte meteo, incendi, sicurezza
+                    e comunicazioni pubbliche.
                   </p>
                 </div>
 
                 <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10">
-                  <div className="text-xs font-bold text-[#10b981] uppercase tracking-wider mb-1">Protezione Civile</div>
-                  <h4 className="font-bold text-white text-base mb-1">Dipartimento della Protezione Civile</h4>
+                  <div className="text-xs font-bold text-[#10b981] uppercase tracking-wider mb-1">Stampa e agenzie</div>
+                  <h4 className="font-bold text-white text-base mb-1">ANSA e testate italiane tramite Google News RSS</h4>
                   <p className="text-xs text-white/60 leading-relaxed">
-                    Mappatura automatica dei bollettini ufficiali di criticità idrogeologica, allerte meteo rosse/arancioni e calamità regionali.
+                    Il backend legge feed RSS pubblici di ANSA e ricerche tematiche su Google News RSS per notizie locali e nazionali.
+                    Ogni elemento riporta la fonte quando disponibile.
                   </p>
                 </div>
 
                 <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10">
-                  <div className="text-xs font-bold text-[#10b981] uppercase tracking-wider mb-1">Viabilità Nazionale</div>
-                  <h4 className="font-bold text-white text-base mb-1">CCISS Viaggiare Informati / MIT</h4>
+                  <div className="text-xs font-bold text-[#10b981] uppercase tracking-wider mb-1">Geografia</div>
+                  <h4 className="font-bold text-white text-base mb-1">OpenStreetMap / Nominatim</h4>
                   <p className="text-xs text-white/60 leading-relaxed">
-                    Chiusure autostradali, cantieri di rilevanza nazionale e blocchi della viabilità certificati dal Ministero delle Infrastrutture.
+                    Geocodifica lato server di nomi di luoghi pubblici per posizionare gli eventi sulla mappa. Non vengono inviati
+                    dati personali degli utenti.
                   </p>
                 </div>
 
                 <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10">
-                  <div className="text-xs font-bold text-[#10b981] uppercase tracking-wider mb-1">Geografia & Confini</div>
-                  <h4 className="font-bold text-white text-base mb-1">ISTAT Open Data</h4>
+                  <div className="text-xs font-bold text-[#10b981] uppercase tracking-wider mb-1">Mappe</div>
+                  <h4 className="font-bold text-white text-base mb-1">Mapbox</h4>
                   <p className="text-xs text-white/60 leading-relaxed">
-                    Indicatori demografici e confini amministrativi ufficiali per la suddivisione geografica delle aree di allarme.
+                    Mappe interattive 3D opzionali, caricate nel browser solo dopo il consenso alla categoria &ldquo;Mappe di terze parti&rdquo;.
                   </p>
                 </div>
               </div>
 
-              <div className="text-xs text-white/40 pt-4 border-t border-white/10">
-                Nota di attribuzione: Tutti i marchi, i loghi e i nomi delle istituzioni citate appartengono ai rispettivi enti e vengono utilizzati nel rispetto delle licenze Open Data Istituzionali Nazionali (IODL v2.0 / CC-BY 4.0).
+              <div className="text-xs text-white/50 pt-4 border-t border-white/10">
+                <p>
+                  Nota: fanno parte del backend anche l&apos;integrazione con fonti sismiche pubbliche (INGV) e la citazione di enti
+                  come ISTAT, MIT/CCISS, ARPA e Copernicus per contenuti informativi; l&apos;elenco dei feed attivi può variare.
+                  Tutti i marchi e i nomi degli enti appartengono ai rispettivi titolari e sono utilizzati a scopo informativo e di attribuzione.
+                </p>
+                <p className="mt-2">
+                  Sentinel non pubblica comunicazioni ufficiali proprie: per le indicazioni operative fanno sempre fede i canali
+                  istituzionali e i numeri di emergenza 112, 115 e 118.
+                </p>
               </div>
-
             </div>
           )}
 
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-4 border-t border-white/10 bg-[#111116] flex items-center justify-between shrink-0">
-          <div className="text-xs text-white/50">
-            © 2026 Sentinel Inc. · Documentazione Legale Ufficiale Validata
+        <div className="px-5 sm:px-6 py-4 border-t border-white/10 bg-[#111116] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+          <div className="text-[11px] xs:text-xs text-white/50 text-center sm:text-left">
+            © 2026 Sentinel · Titolare: Niki Hammond, Verona (VR) · {LAST_UPDATE}
           </div>
-          <button 
+          <button
+            type="button"
             onClick={onClose}
-            className="bg-[#10b981] hover:bg-[#059669] text-black px-7 py-2.5 rounded-xl font-bold text-xs transition-all hover:scale-105 shadow-[0_0_20px_rgba(16,185,129,0.3)]"
+            className="w-full sm:w-auto bg-[#10b981] hover:bg-[#059669] text-black px-7 py-2.5 rounded-xl font-bold text-xs transition-all"
           >
-            Preso Atto e Chiudi
+            Chiudi
           </button>
         </div>
 

@@ -21,40 +21,42 @@ const safeFormatTimeAgo = (dateStr) => {
   }
 };
 
+// Local, self-hosted editorial placeholder photos (Unsplash License).
+// Keeping them in /public/stock avoids third-party requests before consent.
 const HERO_PHOTO_BANKS = {
   crime: [
-    'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=1000&q=80',
-    'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1000&q=80',
-    'https://images.unsplash.com/photo-1508873696983-2df515122519?auto=format&fit=crop&w=1000&q=80'
+    '/stock/crime-1.jpg',
+    '/stock/crime-2.jpg',
+    '/stock/suspicious-1.jpg'
   ],
   accident: [
-    'https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1000&q=80',
-    'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=1000&q=80',
-    'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=1000&q=80'
+    '/stock/accident-1.jpg',
+    '/stock/accident-2.jpg',
+    '/stock/traffic-2.jpg'
   ],
   fire: [
-    'https://images.unsplash.com/photo-1599827553209-6f17e9e2009d?auto=format&fit=crop&w=1000&q=80',
-    'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?auto=format&fit=crop&w=1000&q=80',
-    'https://images.unsplash.com/photo-1516912481808-3406841bd33c?auto=format&fit=crop&w=1000&q=80'
+    '/stock/fire-1.jpg',
+    '/stock/fire-2.jpg',
+    '/stock/other-1.jpg'
   ],
   traffic: [
-    'https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=1000&q=80',
-    'https://images.unsplash.com/photo-1494515843206-f3117d3f51b7?auto=format&fit=crop&w=1000&q=80',
-    'https://images.unsplash.com/photo-1508873696983-2df515122519?auto=format&fit=crop&w=1000&q=80'
+    '/stock/traffic-1.jpg',
+    '/stock/traffic-2.jpg',
+    '/stock/accident-1.jpg'
   ],
   weather: [
-    'https://images.unsplash.com/photo-1516912481808-3406841bd33c?auto=format&fit=crop&w=1000&q=80',
-    'https://images.unsplash.com/photo-1527482797697-8795b05a13fe?auto=format&fit=crop&w=1000&q=80',
-    'https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=1000&q=80'
+    '/stock/weather-1.jpg',
+    '/stock/fire-2.jpg',
+    '/stock/traffic-1.jpg'
   ],
   suspicious: [
-    'https://images.unsplash.com/photo-1508873696983-2df515122519?auto=format&fit=crop&w=1000&q=80',
-    'https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=1000&q=80',
-    'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=1000&q=80'
+    '/stock/suspicious-1.jpg',
+    '/stock/crime-2.jpg',
+    '/stock/crime-1.jpg'
   ],
   other: [
-    'https://images.unsplash.com/photo-1508873696983-2df515122519?auto=format&fit=crop&w=1000&q=80',
-    'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1000&q=80'
+    '/stock/other-1.jpg',
+    '/stock/traffic-2.jpg'
   ]
 };
 
@@ -221,7 +223,7 @@ export default function IncidentCard({ incident, distance, unread = false }) {
           <span className="text-amber-400 font-bold">{safeFormatTimeAgo(incident.created_date)} fa</span>
           <span className="text-white/30">•</span>
           <MapPin className="w-3.5 h-3.5 text-[#10b981] shrink-0" />
-          <span className="truncate text-white/80 font-bold">{incident.address || incident.city || 'Cesena'}</span>
+          <span className="truncate text-white/80 font-bold">{incident.address || incident.city || 'Italia'}</span>
           {formatDist(distance) && (
             <>
               <span className="text-white/30">•</span>

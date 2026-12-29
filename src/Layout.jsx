@@ -1,7 +1,6 @@
 import React from 'react';
 import BottomNav from '@/components/common/BottomNav';
 import Sidebar from '@/components/common/Sidebar';
-import GdprBanner from '@/components/common/GdprBanner';
 
 const NO_NAV_PAGES = ['IncidentDetail'];
 
@@ -36,8 +35,6 @@ export default function Layout({ children, currentPageName }) {
         </main>
         {showNav && <div className="md:hidden"><BottomNav /></div>}
       </div>
-
-      <GdprBanner />
     </div>
   );
 }

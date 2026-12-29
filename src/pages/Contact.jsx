@@ -5,8 +5,7 @@ import GlobalFooter from '@/components/ui/GlobalFooter';
 import MarketingNavbar from '@/components/ui/MarketingNavbar';
 import { useLanguageTheme } from '@/context/LanguageThemeContext';
 import { toast } from 'sonner';
-import emailjs from '@emailjs/browser';
-import { createAutoresponderHtml } from '@/lib/emailService';
+import { apiFetch } from '@/lib/sentinelApi';
 import { usePageSeo } from '@/lib/seo';
 
 const REQUEST_TYPE_LABELS = {
@@ -68,81 +67,39 @@ export default function Contact() {
       message,
     ].filter((line) => line !== null).join('\n');
 
-    const formData = {
-      name,
-      email,
-      request_type: requestLabel,
-      city: trimmedCity,
-      message,
-      submitted_at: new Date().toISOString(),
-      source: 'Sentinel Contact Page'
-    };
-
-    // Save to local storage backup so no lead is ever lost
     try {
-      const existing = JSON.parse(localStorage.getItem('sentinel_contact_messages') || '[]');
-      existing.push(formData);
-      localStorage.setItem('sentinel_contact_messages', JSON.stringify(existing));
-    } catch (e) {
-      console.warn("Storage warning:", e);
-    }
-
-    // 1. Dispatch via EmailJS (Universal Autoresponder to ANY client email + Admin notification)
-    const emailjsServiceId = import.meta.env.VITE_EMAILJS_SERVICE_ID || 'service_fhdunxy';
-    const emailjsTemplateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || 'template_3prh5wo';
-    const emailjsPublicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || 'F3RgrouhOMbNT81Zi';
-
-    if (emailjsPublicKey) {
-      try {
-        await emailjs.send(
-          emailjsServiceId,
-          emailjsTemplateId,
-          {
-            user_name: name,
-            name: name,
-            user_email: email,
-            email: email,
-            to_email: email,
-            request_type: requestLabel,
-            city: trimmedCity,
-            subject: `[Sentinel Lead] ${requestLabel}${trimmedCity ? ` - ${trimmedCity}` : ''}`,
-            message: leadMessage,
-            admin_email: 'sentinelappsecurity@gmail.com',
-            autoresponder_html: createAutoresponderHtml(name, message),
-          },
-          emailjsPublicKey
-        );
-      } catch (ejsErr) {
-        console.warn("EmailJS dispatch warning:", ejsErr);
-      }
-    }
-
-    // 2. Backup dispatch to Web3Forms for online submissions database logging
-    const web3formsKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || '3893fec3-2608-4ec9-9214-a2bcb2d83b1f';
-    try {
-      await fetch('https://api.web3forms.com/submit', {
+      const response = await apiFetch('/api/contact', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          access_key: web3formsKey,
-          name,
-          email,
+          name: name.trim(),
+          email: email.trim(),
           request_type: requestLabel,
           city: trimmedCity,
           message: leadMessage,
-          replyto: email,
-          from_name: 'Sentinel Network Security',
-          subject: `[Sentinel Lead] ${requestLabel} - ${name}${trimmedCity ? ` (${trimmedCity})` : ''}`,
-          botcheck: false,
-        })
+          source: 'Sentinel Contact Page',
+        }),
       });
-    } catch (w3err) {
-      console.warn("Web3Forms backup logging error:", w3err);
-    }
 
-    setLoading(false);
-    setSubmitted(true);
-    toast.success("Messaggio registrato con successo! Ti risponderemo a breve.");
+      if (!response.ok) {
+        let detail = `Errore HTTP ${response.status}`;
+        try {
+          const data = await response.json();
+          if (data?.detail) detail = data.detail;
+        } catch {
+          // Keep the generic HTTP error.
+        }
+        throw new Error(detail);
+      }
+
+      setSubmitted(true);
+      toast.success("Messaggio inviato! Ti risponderemo all'indirizzo email indicato.");
+    } catch (error) {
+      console.error('Invio contatto non riuscito:', error);
+      toast.error(`Invio non riuscito: ${error.message || 'riprova tra qualche secondo.'}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

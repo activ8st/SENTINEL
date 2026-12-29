@@ -14,22 +14,22 @@ export default function FeatureModal({ featureId, onClose }) {
       icon: Map,
       badge: '3D Spatial Mapping Engine',
       title: isEn ? 'The Live 3D Map' : 'La Mappa Viva 3D',
-      subtitle: isEn ? 'Ultra-high fidelity vector 3D urban map for total situational awareness.' : 'La prima vista 3D urbana vettoriale ad altissima fedeltà per dominare il territorio.',
+      subtitle: isEn ? 'Interactive 3D map preview to explore events with spatial context.' : 'Anteprima mappa 3D interattiva per leggere gli eventi con il loro contesto territoriale.',
       description: isEn 
-        ? 'Sentinel\'s Live Map renders urban architecture in Milano, Verona, Roma, Napoli, and Bologna in a zero-latency 3D vector model.'
-        : 'Sentinel trasforma il tessuto urbano delle principali metropoli in un modello vettoriale 3D ad altissimo dettaglio.',
+        ? 'The interactive map is powered by Mapbox and loads only after your consent. Without consent it is replaced by a local placeholder and the event feed stays usable.'
+        : 'La mappa interattiva è fornita da Mapbox e si carica solo dopo il tuo consenso. Senza consenso viene sostituita da un riquadro locale e il feed eventi resta utilizzabile.',
       bullets: [
         {
-          title: isEn ? 'Extruded 3D Building Rendering' : 'Rendering Vettoriale Extruso 3D',
-          desc: isEn ? 'Real 3D elevation perspective for buildings and urban obstacles to navigate with instant clarity.' : 'Visualizzazione tridimensionale di palazzi e vie con prospettiva reale per orientarsi all\'istante.'
+          title: isEn ? '3D Building View' : 'Vista Edifici 3D',
+          desc: isEn ? 'Tilted perspective on Milan as a demo, with buildings extruded on the Mapbox style.' : 'Prospettiva inclinata su Milano come demo, con edifici estrusi nello stile Mapbox.'
         },
         {
-          title: isEn ? 'Zero-Latency Live Feed Updates' : 'Aggiornamento Live a Zero Latenza',
-          desc: isEn ? 'Institutional AI and crowd-verified incident reports stream onto your screen within seconds.' : 'Gli incidenti elaborati dalle fonti ufficiali appaiono sul tuo schermo entro pochi secondi.'
+          title: isEn ? 'Live Events from the Backend' : 'Eventi dal Backend',
+          desc: isEn ? 'Events are fetched from the Sentinel backend and refreshed periodically; the local cache is used when offline.' : 'Gli eventi arrivano dal backend Sentinel e vengono aggiornati periodicamente; offline si usa la cache locale.'
         },
         {
-          title: isEn ? 'Differential Precision Geofencing' : 'Geolocalizzazione Differenziale',
-          desc: isEn ? 'Millimeter-precise calculation of your distance from active threats and safety perimeters.' : 'Calcolo preciso della tua distanza dagli allarmi attivi con raggio di sicurezza visivo.'
+          title: isEn ? 'Distance from Events' : 'Distanza dagli Eventi',
+          desc: isEn ? 'Distance is calculated from the position you choose to share, to sort and filter nearby events.' : 'La distanza è calcolata dalla posizione che scegli di condividere, per ordinare e filtrare gli eventi vicini.'
         }
       ],
       ctaText: isEn ? 'Explore Live Map' : 'Esplora Mappa Live',

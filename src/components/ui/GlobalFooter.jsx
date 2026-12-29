@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldAlert, Twitter, Instagram, Linkedin, Facebook, ChevronDown, Check, Sun, Moon } from 'lucide-react';
+import { ChevronDown, Check, Sun, Moon } from 'lucide-react';
 import LegalModal from '@/components/ui/LegalModal';
 import { useLanguageTheme } from '@/context/LanguageThemeContext';
+import { useCookieConsent } from '@/context/CookieConsentContext';
 import { trackEvent } from '@/lib/analytics';
 
 export default function GlobalFooter() {
   const { lang, changeLang, theme, toggleTheme, t } = useLanguageTheme();
+  const { openPreferences } = useCookieConsent();
   
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [activeLegalTab, setActiveLegalTab] = useState('privacy');
@@ -46,13 +48,6 @@ export default function GlobalFooter() {
               {t('footer_desc')}
             </p>
             
-            <div className="flex items-center gap-4 text-gray-500 dark:text-white/50 mb-6">
-              <a href="#" onClick={() => trackEvent('social_click', { network: 'twitter' })} className="hover:text-[#10b981] transition-colors"><Twitter className="w-5 h-5" /></a>
-              <a href="#" onClick={() => trackEvent('social_click', { network: 'instagram' })} className="hover:text-[#10b981] transition-colors"><Instagram className="w-5 h-5" /></a>
-              <a href="#" onClick={() => trackEvent('social_click', { network: 'linkedin' })} className="hover:text-[#10b981] transition-colors"><Linkedin className="w-5 h-5" /></a>
-              <a href="#" onClick={() => trackEvent('social_click', { network: 'facebook' })} className="hover:text-[#10b981] transition-colors"><Facebook className="w-5 h-5" /></a>
-            </div>
-
             {/* Language & Theme Controls Row */}
             <div className="flex flex-wrap items-center gap-4">
               
@@ -149,6 +144,17 @@ export default function GlobalFooter() {
               <li>
                 <button onClick={() => openLegal('institutional')} className="hover:text-gray-900 dark:hover:text-white transition-colors text-left">
                   {t('footer_institutional')}
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => {
+                    trackEvent('cookie_preferences_open', { source: 'footer' });
+                    openPreferences();
+                  }}
+                  className="hover:text-gray-900 dark:hover:text-white transition-colors text-left"
+                >
+                  {lang === 'en' ? 'Cookie preferences' : 'Preferenze cookie'}
                 </button>
               </li>
             </ul>

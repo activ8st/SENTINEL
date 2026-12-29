@@ -85,3 +85,13 @@ class ModerationAuditLog(Base):
     reason = Column(String)
     text = Column(String)
     timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+
+class WaitlistSignup(Base):
+    __tablename__ = "waitlist_signups"
+
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String, unique=True, index=True, nullable=False)
+    city = Column(String, nullable=False)
+    source = Column(String, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)

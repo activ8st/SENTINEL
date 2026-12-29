@@ -26,13 +26,13 @@ const TYPE_COLORS = {
 };
 
 const FALLBACK_PHOTOS = {
-  crime: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=1400&q=85',
-  accident: 'https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1400&q=85',
-  fire: 'https://images.unsplash.com/photo-1599827553209-6f17e9e2009d?auto=format&fit=crop&w=1400&q=85',
-  traffic: 'https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=1400&q=85',
-  weather: 'https://images.unsplash.com/photo-1527482797697-8795b05a13fe?auto=format&fit=crop&w=1400&q=85',
-  suspicious: 'https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=1400&q=85',
-  other: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1400&q=85',
+  crime: '/stock/crime-1.jpg',
+  accident: '/stock/accident-1.jpg',
+  fire: '/stock/fire-1.jpg',
+  traffic: '/stock/traffic-1.jpg',
+  weather: '/stock/weather-1.jpg',
+  suspicious: '/stock/suspicious-1.jpg',
+  other: '/stock/other-1.jpg',
 };
 
 const loadImage = (src) => new Promise((resolve, reject) => {

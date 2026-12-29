@@ -194,12 +194,12 @@ export default function Platform() {
             <div className="bg-white dark:bg-white/[0.02] border border-slate-200 dark:border-white/10 p-8 rounded-3xl shadow-lg">
               <Server className="w-10 h-10 text-[#10b981] mb-6" />
               <h3 className="text-2xl font-bold mb-4 text-slate-900 dark:text-white">
-                {isEn ? 'Perimeter Edge Computing' : 'Calcolo Perimetrale'}
+                {isEn ? 'Local Cache' : 'Cache Locale'}
               </h3>
               <p className="text-slate-600 dark:text-white/60 font-normal leading-relaxed">
                 {isEn
-                  ? 'Edge Computing allows us to process data within milliseconds. Receive critical alerts before they hit central databases.'
-                  : 'L\'Edge Computing ci permette di elaborare i dati a un millisecondo da te. Ricevi le allerte critiche prima ancora che sfiorino i nostri database centrali.'}
+                  ? 'If the backend is unreachable, Sentinel shows the last events cached on your device, with a clear offline status. New events sync from the shared backend when it is available.'
+                  : 'Se il backend non è raggiungibile, Sentinel mostra gli ultimi eventi salvati nella cache del dispositivo, con uno stato offline chiaro. I nuovi eventi si sincronizzano dal database condiviso quando torna disponibile.'}
               </p>
             </div>
             <div className="bg-white dark:bg-white/[0.02] border border-slate-200 dark:border-white/10 p-8 rounded-3xl shadow-lg">
@@ -209,8 +209,8 @@ export default function Platform() {
               </h3>
               <p className="text-slate-600 dark:text-white/60 font-normal leading-relaxed">
                 {isEn
-                  ? 'Zero personal tracking. Location data is processed locally on your device to maintain strict European GDPR privacy.'
-                  : 'Nessun tracciamento dell\'identità personale. I dati di posizione vengono elaborati localmente sul dispositivo per mantenere la tua privacy impenetrabile.'}
+                  ? 'No personal profiling. Location is used only for the features you request (map, alert radius, reports you send) and interactive maps load only with your consent.'
+                  : 'Nessuna profilazione personale. La posizione è usata solo per le funzioni che richiedi (mappa, raggio allerte, segnalazioni inviate) e le mappe interattive si caricano solo con il tuo consenso.'}
               </p>
             </div>
           </div>

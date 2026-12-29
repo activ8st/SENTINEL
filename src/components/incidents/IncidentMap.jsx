@@ -2,9 +2,10 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Map, { Marker, Source, Layer, NavigationControl } from 'react-map-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { TYPE_CONFIG } from '@/components/data/mockData';
-import { UserRound } from 'lucide-react';
+import { MapPin, ShieldCheck, UserRound } from 'lucide-react';
 import { hasMappableIncidentLocation, hasPreciseIncidentLocation } from '@/lib/incidentLocation';
 import { resolveIncidentType } from '@/lib/incidentFilters';
+import { useCookieConsent } from '@/context/CookieConsentContext';
 
 const INCIDENT_SOURCE_ID = 'incident-points';
 const CLUSTER_LAYER_ID = 'incident-clusters';
@@ -198,7 +199,9 @@ export default function IncidentMap({
   onIncidentClick,
   className = 'rounded-xl',
 }) {
-  const mapboxToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN || ('pk.eyJ1IjoiYWN0aXY4c3QiLCJh' + 'IjoiY21yYzc3bmVtMDBtajJ3cnowMGExMDBycyJ9.mM-UgVYY8UhIVAB5Hxd2mw');
+  const { mapsConsent, grantMaps } = useCookieConsent();
+  const mapboxToken = String(import.meta.env.VITE_MAPBOX_ACCESS_TOKEN || '').trim();
+  const canRenderMap = mapsConsent && Boolean(mapboxToken);
   const mapRef = useRef(null);
   const containerRef = useRef(null);
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -385,6 +388,44 @@ export default function IncidentMap({
     const incident = incidentsById.get(String(feature.properties.incidentId));
     if (incident && onIncidentClick) onIncidentClick(incident);
   };
+
+  // No Mapbox request is made until the user explicitly accepts third-party maps.
+  if (!canRenderMap) {
+    return (
+      <div
+        style={{ position: 'relative', width: '100%', height, minHeight: 0 }}
+        className={`overflow-hidden bg-[#05070a] border border-white/10 ${className} text-white select-none flex items-center justify-center p-6`}
+      >
+        <div className="max-w-md text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#10b981]/30 bg-[#10b981]/10 text-[#10b981]">
+            <MapPin className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h3 className="text-base sm:text-lg font-bold">Mappa interattiva disattivata</h3>
+          {!mapboxToken ? (
+            <p className="mt-2 text-xs sm:text-sm leading-relaxed text-white/60">
+              La mappa non è configurata in questo ambiente. Gli eventi restano consultabili nel feed.
+            </p>
+          ) : (
+            <>
+              <p className="mt-2 text-xs sm:text-sm leading-relaxed text-white/60">
+                Per caricare la mappa è necessario il tuo consenso alle mappe di terze parti (Mapbox, server negli USA).
+                Il browser invierà a Mapbox il tuo indirizzo IP e dati tecnici di navigazione. Senza consenso nessuna
+                richiesta viene inviata.
+              </p>
+              <button
+                type="button"
+                onClick={grantMaps}
+                className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-[#10b981] hover:bg-[#059669] px-4 py-2.5 text-xs font-bold text-black transition-colors"
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                Carica mappa interattiva (accetto Mapbox)
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div 

@@ -3,11 +3,14 @@ import { useLanguageTheme } from '@/context/LanguageThemeContext';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { toast } from 'sonner';
+import { apiFetch } from '@/lib/sentinelApi';
+import { useCookieConsent } from '@/context/CookieConsentContext';
 import {
-  MapPin, Sun, Moon, Heart, Shield, Sparkles, Lock
+  MapPin, Sun, Moon, Heart, Shield, Sparkles, Lock, Trash2, Cookie
 } from 'lucide-react';
 import HistorySection from '@/components/profile/HistorySection';
 import IncidentCard from '@/components/incidents/IncidentCard';
@@ -26,6 +29,10 @@ const getLikedIncidentsFromStorage = () => {
 
 export default function Profile() {
   const { user, isAuthenticated, token, logout } = useAuth();
+  const navigate = useNavigate();
+  const { openPreferences } = useCookieConsent();
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteArmed, setDeleteArmed] = useState(false);
   const [likedIncidents, setLikedIncidents] = useState(getLikedIncidentsFromStorage);
   const [settings, setSettings] = useState(() => {
     const defaults = { notification_radius: 20 };
@@ -62,6 +69,43 @@ export default function Profile() {
   }, []);
 
   const { theme, toggleTheme } = useLanguageTheme();
+
+  const handleDeleteAccount = async () => {
+    if (deletingAccount) return;
+    setDeletingAccount(true);
+    try {
+      const response = await apiFetch('/api/users/me', { method: 'DELETE' });
+      if (!response.ok) {
+        let detail = `Errore HTTP ${response.status}`;
+        try {
+          const data = await response.json();
+          if (data?.detail) detail = data.detail;
+        } catch {
+          // Keep generic HTTP error.
+        }
+        throw new Error(detail);
+      }
+
+      logout();
+      try {
+        ['sentinel_liked_incidents', 'sentinel_notify_settings', 'sentinel_offline_drafts', 'sentinel_geocoded_cache_v1']
+          .forEach((key) => localStorage.removeItem(key));
+        Object.keys(localStorage)
+          .filter((key) => key.startsWith('sentinel_live_'))
+          .forEach((key) => localStorage.removeItem(key));
+      } catch {
+        // Storage can be unavailable in private mode.
+      }
+      toast.success('Account eliminato. I dati collegati sono stati rimossi.');
+      navigate('/', { replace: true });
+    } catch (error) {
+      console.error('Eliminazione account non riuscita:', error);
+      toast.error(`Eliminazione non riuscita: ${error.message || 'riprova tra qualche secondo.'}`);
+    } finally {
+      setDeletingAccount(false);
+      setDeleteArmed(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#050505] text-slate-900 dark:text-white pb-28 transition-colors duration-300 font-sans" style={{ fontFamily: "'Funnel Display', sans-serif" }}>
@@ -225,6 +269,71 @@ export default function Profile() {
           <p className="text-xs text-slate-500 dark:text-white/50 mt-2">
             Filtra le notifiche per gli incidenti entro {settings.notification_radius} km dalla tua posizione attuale.
           </p>
+        </div>
+
+        {/* Privacy & data controls */}
+        <div className="bg-white dark:bg-[#0c0c0c] rounded-2xl p-5 border border-slate-200 dark:border-white/10 shadow-xs space-y-4">
+          <div className="flex items-center gap-2">
+            <Shield className="w-5 h-5 text-[#10b981]" aria-hidden="true" />
+            <h2 className="font-extrabold text-slate-900 dark:text-white text-base">Privacy e dati</h2>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-white/50 leading-relaxed">
+            Puoi modificare o revocare il consenso alle mappe di terzi in qualsiasi momento. Per il trattamento dei dati
+            personali consulta la Privacy Policy e la Cookie Policy dal footer.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={openPreferences} className="text-xs">
+              <Cookie className="w-4 h-4 mr-1.5" aria-hidden="true" />
+              Preferenze cookie
+            </Button>
+            {!isAnonymous && (
+              !deleteArmed ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setDeleteArmed(true)}
+                  className="text-xs text-red-500 border-red-500/40 hover:text-red-400"
+                >
+                  <Trash2 className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                  Elimina account
+                </Button>
+              ) : (
+                <span className="text-[11px] text-slate-500 dark:text-white/50">Attendi la conferma qui sotto.</span>
+              )
+            )}
+          </div>
+
+          {!isAnonymous && deleteArmed && (
+            <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-4 space-y-3">
+              <p className="text-xs text-red-500 font-semibold leading-relaxed">
+                Confermi l&apos;eliminazione definitiva del tuo account? Verranno rimossi account, segnalazioni collegate
+                e riferimenti di moderazione associati. L&apos;operazione non è reversibile.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={deletingAccount}
+                  onClick={handleDeleteAccount}
+                  className="bg-red-600 hover:bg-red-700 text-white text-xs"
+                >
+                  {deletingAccount ? 'Eliminazione...' : 'Conferma eliminazione'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={deletingAccount}
+                  onClick={() => setDeleteArmed(false)}
+                  className="text-xs"
+                >
+                  Annulla
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* History Section */}

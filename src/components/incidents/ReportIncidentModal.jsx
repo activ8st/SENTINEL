@@ -4,12 +4,14 @@ import { TYPE_CONFIG } from '@/components/data/mockData';
 import { Button } from '@/components/ui/button';
 import { X, Send, MapPin, Loader2, AlertCircle } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { apiFetch } from '@/lib/sentinelApi';
 
 export default function ReportIncidentModal({ isOpen, onClose, userLocation }) {
   const [step, setStep] = useState(1);
   const [type, setType] = useState(null);
   const [description, setDescription] = useState('');
+  const [city, setCity] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const queryClient = useQueryClient();
@@ -36,6 +38,10 @@ export default function ReportIncidentModal({ isOpen, onClose, userLocation }) {
       setError("Posizione GPS del dispositivo necessaria per localizzare la segnalazione.");
       return;
     }
+    if (city.trim().length < 2) {
+      setError("Indica la città della segnalazione.");
+      return;
+    }
 
     setIsSubmitting(true);
     setError(null);
@@ -48,8 +54,8 @@ export default function ReportIncidentModal({ isOpen, onClose, userLocation }) {
       severity: "medium",
       latitude: targetLoc.lat,
       longitude: targetLoc.lng,
-      address: "Posizione attuale",
-      city: "Cesena",
+      address: "Posizione GPS",
+      city: city.trim(),
       status: "active",
       media_urls: []
     };
@@ -75,6 +81,7 @@ export default function ReportIncidentModal({ isOpen, onClose, userLocation }) {
         setStep(1);
         setType(null);
         setDescription('');
+        setCity('');
       }, 300);
       
       toast.success("Segnalazione inviata con successo!");
@@ -119,11 +126,11 @@ export default function ReportIncidentModal({ isOpen, onClose, userLocation }) {
                   <X className="w-5 h-5 text-gray-500 dark:text-gray-400" />
                 </button>
                 <h2 className="text-xl font-bold text-gray-900 dark:text-white">
-                  Segnala Emergenza
+                  Segnala situazione
                 </h2>
                 <p className="text-sm text-gray-500 mt-1 flex items-center justify-center gap-1">
                   <MapPin className="w-3 h-3 text-orange-500" />
-                  La tua posizione verrà registrata
+                  Per emergenze chiama il 112
                 </p>
               </div>
 
@@ -168,6 +175,25 @@ export default function ReportIncidentModal({ isOpen, onClose, userLocation }) {
                       >
                         Cambia
                       </button>
+                    </div>
+
+                    <div className="mb-4">
+                      <label htmlFor="quick-report-city" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Città *
+                      </label>
+                      <input
+                        id="quick-report-city"
+                        type="text"
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        placeholder="Es. Verona"
+                        maxLength={80}
+                        className="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                      />
+                      <p className="mt-1.5 text-[11px] text-gray-500 dark:text-gray-400">
+                        Premendo “Invia Segnalazione” il browser può chiedere il permesso di usare la posizione GPS.
+                        Coordinate e città vengono salvate con la segnalazione.
+                      </p>
                     </div>
 
                     <div className="mb-4">

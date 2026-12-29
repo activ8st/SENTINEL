@@ -57,7 +57,7 @@ export const checkApiHealth = async () => {
   } catch (err) {
     console.warn('API health check error:', err);
   }
-  return { status: 'rss_fallback', mode: 'fallback', is_fallback: true, details: 'Backend offline: modalità fallback RSS attiva (non sostituisce il database condiviso)' };
+  return { status: 'unavailable', mode: 'offline', is_fallback: true, details: 'Backend non disponibile: viene mostrata solo la cache locale del dispositivo.' };
 };
 
 const isValidApiIncident = (incident) => (

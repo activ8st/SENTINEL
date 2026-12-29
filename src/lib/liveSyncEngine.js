@@ -2,15 +2,12 @@
  * Production live-feed ingestion with a fast persistent cache.
  */
 
-import {
-  fetchAllLiveSentinelFeeds,
-  getColdBootRealLiveFeeds,
-  isCoveredLaunchArea,
-} from '@/lib/newsScraper';
 import { db, APP_MODE, IS_DEMO_MODE } from '@/lib/db';
 import { fetchAllApiIncidents, fetchApiIncidents } from '@/lib/sentinelApi';
 
-const STORAGE_KEY = `sentinel_live_${APP_MODE}_v13`;
+// v14: the client-side RSS/INGV/Mapbox scraper was removed. Only incidents
+// received from the Sentinel backend may be cached in the browser.
+const STORAGE_KEY = `sentinel_live_${APP_MODE}_v14`;
 const MAX_LOCAL_NEWS_AGE_MS = 15 * 24 * 60 * 60 * 1000;
 export const PERSISTED_INCIDENT_LIMIT = 400;
 const INDEXED_DB_INCIDENT_LIMIT = 10000;
@@ -36,7 +33,7 @@ const isDemoIncident = (item) => Boolean(
 
 const isAllowedCachedIncident = (item) => (
   item?.data_origin !== 'rss_fallback'
-  || isCoveredLaunchArea(item?.latitude, item?.longitude)
+  && item?.data_origin !== 'cache_cold_boot'
 );
 
 const isUserOrDemoIncident = (item) => Boolean(
@@ -190,15 +187,7 @@ export const getPersistentIncidents = () => {
     console.warn('LocalStorage persistent read warning:', error);
   }
 
-  const coldBootFeeds = keepLatestIncidents(getColdBootRealLiveFeeds(), PERSISTED_INCIDENT_LIMIT);
-  if (IS_DEMO_MODE) return coldBootFeeds;
-
-  return coldBootFeeds.map((item) => ({
-    ...item,
-    is_fallback: true,
-    data_origin: 'cache_cold_boot',
-    source_label: `${item.source || 'RSS'} (Cache offline)`,
-  }));
+  return [];
 };
 
 const performSentinelFeedSync = async () => {
@@ -207,18 +196,13 @@ const performSentinelFeedSync = async () => {
   try {
     const indexedIncidentsPromise = getIndexedDbIncidents();
     let liveFeeds = [];
-    let isRssFallback = false;
 
     try {
       liveFeeds = await fetchApiIncidents(PERSISTED_INCIDENT_LIMIT);
     } catch (apiError) {
-      console.warn('Sentinel API unavailable or cold start, using fast client RSS fallback:', apiError);
+      console.warn('Sentinel API non disponibile: uso solo la cache locale del backend.', apiError);
     }
 
-    if (liveFeeds.length === 0) {
-      isRssFallback = true;
-      liveFeeds = await fetchAllLiveSentinelFeeds();
-    }
     const titleMap = new Map();
     const addOrReplace = (item) => {
       if (!item?.title || (!IS_DEMO_MODE && isDemoIncident(item))) return;
@@ -233,20 +217,14 @@ const performSentinelFeedSync = async () => {
       const createdDate = item.created_date || item.published_at || new Date().toISOString();
       addOrReplace({
         ...item,
-        is_fallback: isRssFallback || Boolean(item.is_fallback),
-        data_origin: isRssFallback
-          ? 'rss_fallback'
-          : (item.data_origin || item.source_type || (item.official_verified ? 'official_feed' : 'shared_db')),
-        verification_status: isRssFallback
-          ? 'fallback_unverified'
-          : (item.verification_status || (item.official_verified ? 'official' : 'verified')),
-        source_label: isRssFallback
-          ? `${item.source || 'RSS'} (Fallback)`
-          : (item.source_label || item.source || 'Sentinel Database'),
+        is_fallback: false,
+        data_origin: item.data_origin || item.source_type || (item.official_verified ? 'official_feed' : 'shared_db'),
+        verification_status: item.verification_status || (item.official_verified ? 'official' : 'verified'),
+        source_label: item.source_label || item.source || 'Sentinel Database',
         source_url: item.source_url || (Array.isArray(item.media_urls) ? item.media_urls[0] : '') || '',
         freshness_status: item.freshness_status || calculateFreshnessStatus(createdDate),
         is_demo: isDemoIncident(item),
-        official_verified: !isRssFallback && (item.official_verified ?? false),
+        official_verified: item.official_verified ?? false,
       });
     });
 

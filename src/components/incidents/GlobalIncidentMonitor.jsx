@@ -40,17 +40,45 @@ export default function GlobalIncidentMonitor() {
   }, []);
 
   useEffect(() => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setUserLocation({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
-      },
-      (error) => console.warn('Global GPS radar location error:', error),
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
-    );
+    if (!navigator.geolocation) return undefined;
+    let cancelled = false;
+    let permissionStatus = null;
+
+    const readLocation = () => {
+      if (cancelled) return;
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          if (cancelled) return;
+          setUserLocation({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          });
+        },
+        (error) => console.warn('Global GPS radar location error:', error),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+      );
+    };
+
+    if (!navigator.permissions?.query) {
+      // Without the Permissions API we do not trigger an automatic GPS prompt.
+      return undefined;
+    }
+
+    navigator.permissions.query({ name: 'geolocation' }).then((status) => {
+      if (cancelled) return;
+      permissionStatus = status;
+      if (status.state === 'granted') readLocation();
+      status.onchange = () => {
+        if (status.state === 'granted') readLocation();
+      };
+    }).catch(() => {
+      // Permission state unavailable: wait for an explicit user action elsewhere.
+    });
+
+    return () => {
+      cancelled = true;
+      if (permissionStatus) permissionStatus.onchange = null;
+    };
   }, []);
 
   const { data: incidents = [] } = useQuery({

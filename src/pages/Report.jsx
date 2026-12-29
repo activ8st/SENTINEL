@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { apiFetch } from '@/lib/sentinelApi';
+import { useAuth } from '@/lib/AuthContext';
 import {
   ChevronLeft, ChevronRight, MapPin, Loader2, Check, Shield, Upload, X, ShieldAlert
 } from 'lucide-react';
@@ -32,8 +33,6 @@ const SEVERITIES = [
   { value: 'critical', dot: 'bg-red-500',    label: 'Critico', desc: 'Emergenza immediata' },
 ];
 
-const DEFAULT_LOC = { lat: 44.1391, lng: 12.2432 }; // Cesena
-
 export default function Report() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -50,12 +49,8 @@ export default function Report() {
   const [locError, setLocError] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    fetchLocation();
-    setUser({ id: 'user-1', name: 'Pioniere', karma: 100 });
-  }, []);
+  const { user: authUser, isAuthenticated } = useAuth();
+  const authenticatedUserId = isAuthenticated && authUser?.id && !authUser?.is_anonymous ? authUser.id : null;
 
   const fetchLocation = () => {
     setLocError(null);
@@ -65,25 +60,24 @@ export default function Report() {
       setLocLoading(false);
       return;
     }
+    // GPS is requested only after an explicit user action. Reverse geocoding is
+    // intentionally not delegated to third-party services: the user enters city
+    // and address manually.
     navigator.geolocation.getCurrentPosition(
-      async ({ coords }) => {
-        setForm(f => ({ ...f, latitude: coords.latitude, longitude: coords.longitude }));
-        try {
-          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${coords.latitude}&lon=${coords.longitude}&format=json`);
-          const data = await res.json();
-          setForm(f => ({
-            ...f,
-            address: data.display_name?.split(',').slice(0, 3).join(', ') || 'Cesena',
-            city: data.address?.city || data.address?.town || data.address?.village || 'Cesena',
-          }));
-        } catch {
-          setForm(f => ({ ...f, city: f.city || 'Cesena' }));
-        }
+      ({ coords }) => {
+        setForm(f => ({
+          ...f,
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+        }));
         setLocLoading(false);
       },
       (err) => {
-        setLocError(err?.message || 'Posizione non disponibile. Attiva il GPS per segnalare.');
-        setForm(f => ({ ...f, latitude: null, longitude: null, address: '', city: '' }));
+        const message = err?.code === 1
+          ? 'Permesso posizione negato. Attiva il GPS nelle impostazioni del browser e riprova.'
+          : (err?.message || 'Posizione non disponibile. Attiva il GPS per segnalare.');
+        setLocError(message);
+        setForm(f => ({ ...f, latitude: null, longitude: null }));
         setLocLoading(false);
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
@@ -101,6 +95,10 @@ export default function Report() {
       toast.error('Posizione GPS necessaria per inviare la segnalazione');
       return;
     }
+    if (!form.city.trim()) {
+      toast.error('Indica la città della segnalazione.');
+      return;
+    }
 
     setIsSubmitting(true);
     const hasMedia = form.media_urls && form.media_urls.length > 0;
@@ -116,10 +114,10 @@ export default function Report() {
       severity: form.severity || 'medium',
       status: isPending ? 'pending_review' : 'active',
       verification_status: isPending ? 'pending_review' : 'user_submitted',
-      latitude: form.latitude || DEFAULT_LOC.lat,
-      longitude: form.longitude || DEFAULT_LOC.lng,
-      address: form.address || 'Cesena, Forlì-Cesena',
-      city: form.city || 'Cesena',
+      latitude: form.latitude,
+      longitude: form.longitude,
+      address: form.address.trim() || `${Number(form.latitude).toFixed(5)}, ${Number(form.longitude).toFixed(5)}`,
+      city: form.city.trim(),
       location_precision: 'precise',
       is_live: true,
       created_date: new Date().toISOString(),
@@ -129,8 +127,8 @@ export default function Report() {
       source_url: form.media_urls[0] || '',
       official_verified: false,
       media_urls: form.media_urls,
-      reported_by_id: user?.id || 'user-1',
-      reporter_karma: user?.karma ?? 100,
+      reported_by_id: authenticatedUserId,
+      reporter_karma: authenticatedUserId ? (authUser?.karma ?? 100) : 0,
     };
 
     try {
@@ -196,7 +194,7 @@ export default function Report() {
 
   const canGoNext = () => {
     if (step === 1) return !!form.type;
-    if (step === 2) return form.title.trim().length >= 3;
+    if (step === 2) return form.title.trim().length >= 3 && hasRealGps && form.city.trim().length >= 2;
     return true;
   };
 
@@ -314,7 +312,7 @@ export default function Report() {
                 <div>
                   <Label className="text-gray-700 dark:text-gray-300 text-sm mb-1 block">Titolo breve *</Label>
                   <Input
-                    placeholder="Es: Auto in fiamme in via Roma a Cesena"
+                    placeholder="Es: Auto in fiamme in via Roma"
                     value={form.title}
                     onChange={(e) => setForm(f => ({ ...f, title: e.target.value }))}
                     className="bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white h-11"
@@ -373,12 +371,12 @@ export default function Report() {
                         </div>
                         <button onClick={fetchLocation} className="text-xs text-orange-400 hover:text-orange-300 font-medium">Riprova</button>
                       </div>
-                    ) : form.address ? (
+                    ) : hasRealGps ? (
                       <div className="flex items-start gap-2">
                         <MapPin className="w-4 h-4 text-orange-500 mt-0.5 flex-shrink-0" />
                         <div>
-                          <p className="text-gray-900 dark:text-white text-sm">{form.address}</p>
-                          {form.latitude && <p className="text-xs text-gray-500">{form.latitude.toFixed(5)}, {form.longitude.toFixed(5)}</p>}
+                          <p className="text-gray-900 dark:text-white text-sm">Posizione GPS rilevata</p>
+                          <p className="text-xs text-gray-500">{form.latitude.toFixed(5)}, {form.longitude.toFixed(5)}</p>
                         </div>
                         <button onClick={fetchLocation} className="ml-auto text-xs text-orange-400 hover:text-orange-300">Aggiorna</button>
                       </div>
@@ -388,9 +386,33 @@ export default function Report() {
                       </Button>
                     )}
                   </div>
-                  <p className="text-xs text-gray-600 mt-1.5 flex items-center gap-1">
-                    <Shield className="w-3 h-3" aria-hidden="true" />
-                    La posizione del dispositivo viene utilizzata per localizzare la segnalazione.
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                    <div>
+                      <Label htmlFor="report-city" className="text-gray-700 dark:text-gray-300 text-xs mb-1 block">Città *</Label>
+                      <Input
+                        id="report-city"
+                        value={form.city}
+                        onChange={(e) => setForm(f => ({ ...f, city: e.target.value }))}
+                        placeholder="Es. Verona"
+                        className="bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white h-10"
+                        maxLength={80}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="report-address" className="text-gray-700 dark:text-gray-300 text-xs mb-1 block">Indirizzo / zona (opzionale)</Label>
+                      <Input
+                        id="report-address"
+                        value={form.address}
+                        onChange={(e) => setForm(f => ({ ...f, address: e.target.value }))}
+                        placeholder="Es. Via Roma"
+                        className="bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white h-10"
+                        maxLength={160}
+                      />
+                    </div>
+                  </div>
+                  <p className="text-xs text-gray-600 mt-1.5 flex items-start gap-1">
+                    <Shield className="w-3 h-3 shrink-0 mt-0.5" aria-hidden="true" />
+                    Il GPS viene richiesto solo quando premi “Rileva posizione”. Coordinate, città e indirizzo vengono salvati con la segnalazione.
                   </p>
                 </div>
 
@@ -452,7 +474,7 @@ export default function Report() {
                   { label: 'Tipo', value: TYPES.find(t => t.value === form.type)?.label },
                   { label: 'Titolo', value: form.title },
                   { label: 'Gravità', value: SEVERITIES.find(s => s.value === form.severity)?.label },
-                  { label: 'Posizione', value: form.address || 'Cesena' },
+                  { label: 'Posizione', value: [form.address, form.city].filter(Boolean).join(', ') || 'Posizione GPS' },
                   { label: 'Foto/Media', value: form.media_urls.length > 0 ? `${form.media_urls.length} allegati (revisione richiesta)` : 'Nessuno' },
                 ].map(row => (
                   <div key={row.label} className="flex items-start justify-between gap-4">
@@ -484,7 +506,7 @@ export default function Report() {
               <Button
                 className="w-full bg-orange-500 hover:bg-orange-600 text-white h-12 disabled:opacity-40"
                 onClick={handleSubmit}
-                disabled={isSubmitting || !hasRealGps || !acceptedDisclaimer}
+                disabled={isSubmitting || !hasRealGps || !form.city.trim() || !acceptedDisclaimer}
               >
                 {isSubmitting
                   ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Invio in corso...</>

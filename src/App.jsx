@@ -8,6 +8,8 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider } from '@/lib/AuthContext';
 import React, { lazy, Suspense } from 'react';
 import { LanguageThemeProvider } from '@/context/LanguageThemeContext';
+import { CookieConsentProvider } from '@/context/CookieConsentContext';
+import CookieConsent from '@/components/common/CookieConsent';
 
 import ErrorBoundary from '@/components/common/ErrorBoundary';
 
@@ -95,13 +97,16 @@ export default function App() {
     <QueryClientProvider client={queryClientInstance}>
       <AuthProvider>
         <LanguageThemeProvider>
-          <ErrorBoundary>
-            <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-              <AuthenticatedApp />
-            </Router>
-          </ErrorBoundary>
-          <Toaster />
-          <SonnerToaster position="top-right" theme="dark" offset="72px" />
+          <CookieConsentProvider>
+            <ErrorBoundary>
+              <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                <AuthenticatedApp />
+              </Router>
+            </ErrorBoundary>
+            <CookieConsent />
+            <Toaster />
+            <SonnerToaster position="top-right" theme="dark" offset="72px" />
+          </CookieConsentProvider>
         </LanguageThemeProvider>
       </AuthProvider>
     </QueryClientProvider>

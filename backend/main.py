@@ -1,4 +1,4 @@
-import asyncio
+﻿import asyncio
 import datetime
 import os
 import re
@@ -315,10 +315,10 @@ def send_otp(req: schemas.OTPSendRequest, request: Request):
                 )
         else:
             # Phone number target in pilot/production mode: SMS provider is not active
-            print(f"[OTP Error] Invio SMS tentato per {target} ma l'SMS gateway non è configurato in pilot/production mode.")
+            print(f"[OTP Error] Invio SMS tentato per {target} ma l'SMS gateway non Ã¨ configurato in pilot/production mode.")
             raise HTTPException(
                 status_code=400,
-                detail="In modalità pilot l'invio OTP via SMS non è attivo. Seleziona la scheda 'Email OTP' per accedere con la tua email."
+                detail="In modalitÃ  pilot l'invio OTP via SMS non Ã¨ attivo. Seleziona la scheda 'Email OTP' per accedere con la tua email."
             )
 
     otp_store[target] = {
@@ -489,6 +489,41 @@ def update_current_user(
     db.refresh(current_user)
     return current_user
 
+@app.delete("/api/users/me")
+def delete_current_user(
+    current_user: models.User = Depends(get_current_user_from_auth_header),
+    db: Session = Depends(get_db),
+):
+    """Delete the authenticated account and its directly linked personal data."""
+    incidents = (
+        db.query(models.Incident)
+        .filter(models.Incident.reported_by_id == current_user.id)
+        .all()
+    )
+    for incident in incidents:
+        db.delete(incident)
+
+    db.query(models.ModerationAuditLog).filter(
+        models.ModerationAuditLog.user_id == current_user.id
+    ).delete(synchronize_session=False)
+
+    if current_user.email:
+        db.query(models.WaitlistSignup).filter(
+            models.WaitlistSignup.email == current_user.email
+        ).delete(synchronize_session=False)
+
+    for target in (current_user.email, current_user.phone):
+        if target:
+            otp_store.pop(target, None)
+
+    db.delete(current_user)
+    db.commit()
+    return {
+        "success": True,
+        "message": "Account e dati collegati eliminati.",
+        "deleted_incidents": len(incidents),
+    }
+
 @app.get("/api/incidents", response_model=List[schemas.Incident])
 def get_incidents(
     response: Response,
@@ -570,9 +605,30 @@ def get_incident(incident_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Incident not found")
     return attach_incident_metadata(incident)
 
+def get_optional_authenticated_user(request: Request, db: Session) -> Optional[models.User]:
+    auth_header = request.headers.get("Authorization")
+    if not auth_header or not auth_header.startswith("Bearer "):
+        return None
+    token = auth_header.split(" ", 1)[1].strip()
+    user_id = verify_access_token(token)
+    if not user_id:
+        return None
+    return db.query(models.User).filter(models.User.id == user_id).first()
+
+
 @app.post("/api/incidents", response_model=schemas.Incident)
 def create_incident(request: Request, incident: schemas.IncidentCreate, db: Session = Depends(get_db)):
     check_rate_limit(request)
+
+    # Never trust a client-provided user id: link the report only when the
+    # request carries a valid session token, otherwise keep it anonymous.
+    authenticated_user = get_optional_authenticated_user(request, db)
+    if authenticated_user:
+        incident.reported_by_id = authenticated_user.id
+        incident.reporter_karma = authenticated_user.karma
+    else:
+        incident.reported_by_id = None
+        incident.reporter_karma = 0
 
     # Moderate report text, media, and critical severity
     has_media = bool(incident.media_urls and len(incident.media_urls) > 0)
@@ -635,15 +691,17 @@ def create_incident(request: Request, incident: schemas.IncidentCreate, db: Sess
 def create_user_incident(request: Request, incident: schemas.IncidentCreate, db: Session = Depends(get_db)):
     check_rate_limit(request)
 
-    user = db.query(models.User).filter(models.User.id == "user-1").first()
+    user = get_optional_authenticated_user(request, db)
     if not user:
-        user = models.User(id="user-1", name="User", karma=100)
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+        user = db.query(models.User).filter(models.User.id == "user-1").first()
+        if not user:
+            user = models.User(id="user-1", name="User", karma=100)
+            db.add(user)
+            db.commit()
+            db.refresh(user)
 
     if user.is_read_only:
-        raise HTTPException(status_code=403, detail="Account in modalità Read-Only a causa di ripetute Fake News.")
+        raise HTTPException(status_code=403, detail="Account in modalitÃ  Read-Only a causa di ripetute Fake News.")
 
     has_media = bool(incident.media_urls and len(incident.media_urls) > 0)
     mod_result = evaluate_report_for_moderation(
@@ -824,63 +882,133 @@ def send_resend_email(to_email: str, subject: str, html_content: str):
         return False
 
 @app.post("/api/waitlist")
-def handle_waitlist_signup(data: dict):
-    email = data.get("email")
-    city = data.get("city", "Milano")
-    if not email or "@" not in email:
+def handle_waitlist_signup(data: dict, request: Request, db: Session = Depends(get_db)):
+    from html import escape as html_escape
+
+    check_rate_limit(request)
+    email = normalize_email(str(data.get("email") or "").strip())
+    city = str(data.get("city") or "").strip()[:120] or "Non indicata"
+    source = str(data.get("source") or "Sentinel Waitlist").strip()[:120]
+
+    if not email:
         raise HTTPException(status_code=400, detail="Email non valida.")
 
-    html = f"""
+    signup = db.query(models.WaitlistSignup).filter(models.WaitlistSignup.email == email).first()
+    if signup:
+        signup.city = city
+        signup.source = source
+        signup.updated_at = datetime.datetime.utcnow()
+    else:
+        signup = models.WaitlistSignup(email=email, city=city, source=source)
+        db.add(signup)
+    db.commit()
+    db.refresh(signup)
+
+    safe_email = html_escape(email)
+    safe_city = html_escape(city)
+    safe_source = html_escape(source)
+    admin_html = f"""
+    <div style="font-family: Arial, sans-serif; background-color: #050505; color: #ffffff; padding: 40px 20px;">
+      <div style="max-width: 600px; margin: 0 auto; background: #0c0c0c; border: 1px solid #333; padding: 30px; border-radius: 20px;">
+        <h2 style="color: #10b981; margin-bottom: 10px;">Nuova iscrizione lista d'attesa</h2>
+        <p style="color: #aaa; font-size: 14px;"><strong>Email:</strong> {safe_email}</p>
+        <p style="color: #aaa; font-size: 14px;"><strong>Citta:</strong> {safe_city}</p>
+        <p style="color: #aaa; font-size: 14px;"><strong>Origine:</strong> {safe_source}</p>
+        <p style="color: #aaa; font-size: 14px;"><strong>Registrata il:</strong> {signup.created_at.isoformat() if signup.created_at else ''}</p>
+      </div>
+    </div>
+    """
+    admin_sent = send_resend_email(
+        "sentinelappsecurity@gmail.com",
+        f"[Sentinel Waitlist] {city} - {email}",
+        admin_html,
+    )
+    if not admin_sent:
+        raise HTTPException(
+            status_code=503,
+            detail="Servizio email temporaneamente non disponibile. Riprova tra qualche secondo.",
+        )
+
+    user_html = f"""
     <div style="font-family: Arial, sans-serif; background-color: #050505; color: #ffffff; padding: 40px 20px; border-radius: 16px;">
-      <div style="max-w: 600px; margin: 0 auto; background: #0c0c0c; border: 1px solid #333; padding: 30px; border-radius: 20px;">
-        <h1 style="color: #10b981; font-size: 26px; margin-bottom: 10px;">Benvenuto in Sentinel! 🛡️</h1>
+      <div style="max-width: 600px; margin: 0 auto; background: #0c0c0c; border: 1px solid #333; padding: 30px; border-radius: 20px;">
+        <h1 style="color: #10b981; font-size: 26px; margin-bottom: 10px;">Richiesta registrata</h1>
         <p style="font-size: 15px; color: #ccc; line-height: 1.6;">
-          Hai iscritto con successo la tua città <strong>{city}</strong> e ti sei garantito il <strong>Founder Badge (+100 Punti Karma)</strong> per il primo giorno di lancio!
+          Abbiamo registrato la tua richiesta di aggiornamenti per <strong>{safe_city}</strong>.
+          Ti scriveremo a questo indirizzo quando ci saranno novita.
         </p>
-        <div style="background: #10b98115; border: 1px solid #10b98140; padding: 15px; border-radius: 12px; margin: 20px 0; text-align: center;">
-          <span style="color: #10b981; font-weight: bold; font-size: 14px;">Stato Città: In Scalata Prioritaria su {city}</span>
-        </div>
-        <p style="font-size: 14px; color: #888;">
-          Grazie per aver scelto di proteggere la tua serenità con dati reali e zero pregiudizi.
+        <p style="font-size: 13px; color: #888; line-height: 1.6;">
+          Puoi chiedere in qualsiasi momento la cancellazione scrivendo a
+          <a href="mailto:sentinelappsecurity@gmail.com" style="color:#10b981;">sentinelappsecurity@gmail.com</a>.
         </p>
       </div>
     </div>
     """
-    success = send_resend_email(email, f"Benvenuto in Sentinel — Conferma Founder & Sblocco {city}", html)
-    return {"success": success, "message": f"Email inviata a {email}"}
-
+    # Best-effort confirmation: the lead is already stored and notified.
+    send_resend_email(email, f"Sentinel - Aggiornamenti per {city}", user_html)
+    return {
+        "success": True,
+        "message": "Iscrizione registrata con successo.",
+        "city": city,
+    }
 
 
 @app.post("/api/contact")
-def handle_contact_submit(data: dict):
-    name = data.get("name", "Utente")
-    email = data.get("email", "")
-    message = data.get("message", "")
-    if not email or "@" not in email:
+def handle_contact_submit(data: dict, request: Request):
+    from html import escape as html_escape
+
+    check_rate_limit(request)
+    name = str(data.get("name") or "").strip()[:120] or "Utente"
+    email = normalize_email(str(data.get("email") or "").strip())
+    request_type = str(data.get("request_type") or "").strip()[:120]
+    city = str(data.get("city") or "").strip()[:120]
+    message = str(data.get("message") or "").strip()[:5000]
+
+    if not email:
         raise HTTPException(status_code=400, detail="Email non valida.")
+    if not message:
+        raise HTTPException(status_code=400, detail="Messaggio mancante.")
+
+    safe_name = html_escape(name)
+    safe_email = html_escape(email)
+    safe_type = html_escape(request_type)
+    safe_city = html_escape(city)
+    safe_message = html_escape(message).replace("\n", "<br>")
 
     admin_html = f"""
     <div style="font-family: Arial, sans-serif; background-color: #050505; color: #ffffff; padding: 40px 20px;">
-      <div style="max-w: 600px; margin: 0 auto; background: #0c0c0c; border: 1px solid #333; padding: 30px; border-radius: 20px;">
-        <h2 style="color: #10b981; margin-bottom: 10px;">Nuovo Messaggio da {name} 📩</h2>
-        <p style="color: #aaa; font-size: 14px;"><strong>Email Mittente:</strong> {email}</p>
-        <div style="background: #111; border: 1px solid #333; padding: 20px; border-radius: 12px; margin: 20px 0; color: #fff;">
-          {message}
+      <div style="max-width: 600px; margin: 0 auto; background: #0c0c0c; border: 1px solid #333; padding: 30px; border-radius: 20px;">
+        <h2 style="color: #10b981; margin-bottom: 10px;">Nuovo messaggio dal form Contatti</h2>
+        <p style="color: #aaa; font-size: 14px;"><strong>Nome:</strong> {safe_name}</p>
+        <p style="color: #aaa; font-size: 14px;"><strong>Email:</strong> {safe_email}</p>
+        <p style="color: #aaa; font-size: 14px;"><strong>Tipo richiesta:</strong> {safe_type or 'Non indicato'}</p>
+        <p style="color: #aaa; font-size: 14px;"><strong>Citta / Provincia:</strong> {safe_city or 'Non indicata'}</p>
+        <div style="background: #111; border: 1px solid #333; padding: 20px; border-radius: 12px; margin: 20px 0; color: #fff; line-height: 1.6;">
+          {safe_message}
         </div>
       </div>
     </div>
     """
-    send_resend_email("sentinelappsecurity@gmail.com", f"Nuovo Messaggio Contatti da {name}", admin_html)
-    
+    admin_sent = send_resend_email(
+        "sentinelappsecurity@gmail.com",
+        f"[Sentinel Contatti] {request_type or 'Richiesta'} - {name}",
+        admin_html,
+    )
+    if not admin_sent:
+        raise HTTPException(
+            status_code=503,
+            detail="Servizio email temporaneamente non disponibile. Riprova tra qualche secondo.",
+        )
+
     user_html = f"""
     <div style="font-family: Arial, sans-serif; background-color: #050505; color: #ffffff; padding: 40px 20px;">
-      <div style="max-w: 600px; margin: 0 auto; background: #0c0c0c; border: 1px solid #333; padding: 30px; border-radius: 20px;">
-        <h2 style="color: #10b981; margin-bottom: 10px;">Abbiamo ricevuto il tuo messaggio! 🛡️</h2>
-        <p style="color: #ccc; font-size: 14px; line-height: 1.6;">Ciao <strong>{name}</strong>,<br>grazie per aver contattato Sentinel. Il nostro team ha preso in carico la tua richiesta e ti risponderà al più presto su questo indirizzo.</p>
+      <div style="max-width: 600px; margin: 0 auto; background: #0c0c0c; border: 1px solid #333; padding: 30px; border-radius: 20px;">
+        <h2 style="color: #10b981; margin-bottom: 10px;">Abbiamo ricevuto il tuo messaggio</h2>
+        <p style="color: #ccc; font-size: 14px; line-height: 1.6;">Ciao <strong>{safe_name}</strong>,<br>
+        grazie per aver contattato Sentinel. Ti risponderemo il prima possibile a questo indirizzo email.</p>
       </div>
     </div>
     """
-    send_resend_email(email, "Conferma Ricezione Messaggio — Sentinel", user_html)
+    # Best-effort confirmation: the request is already delivered to the controller.
+    send_resend_email(email, "Sentinel - Conferma ricezione messaggio", user_html)
     return {"success": True, "message": "Messaggio inviato con successo."}
-
-
