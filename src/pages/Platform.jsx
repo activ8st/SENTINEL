@@ -30,7 +30,7 @@ class MapErrorBoundary extends Component {
           <div 
             className="absolute inset-0 bg-cover bg-center transition-all duration-500 opacity-80" 
             style={{ 
-              backgroundImage: `url('https://a.basemaps.cartocdn.com/dark_all/13/4207/2808@2x.png'), url('/sentinel_hero_map.png')`,
+              backgroundImage: `url('/sentinel_hero_map.png')`,
               filter: 'brightness(0.9) contrast(1.1)'
             }} 
           />
