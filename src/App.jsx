@@ -3,7 +3,7 @@ import { Toaster as SonnerToaster } from "@/components/ui/sonner"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import { pagesConfig } from './pages.config'
-import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider } from '@/lib/AuthContext';
 import React, { lazy, Suspense } from 'react';
@@ -16,7 +16,6 @@ import ErrorBoundary from '@/components/common/ErrorBoundary';
 const { Pages, Layout } = pagesConfig;
 const GlobalIncidentMonitor = lazy(() => import('@/components/incidents/GlobalIncidentMonitor'));
 const OPERATIONAL_ROUTES = new Set([
-  '/',
   '/home',
   '/mapview',
   '/notifications',
@@ -51,8 +50,8 @@ const AuthenticatedApp = () => {
       )}
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-      {/* DIRECT OPEN PUBLIC APP & MARKETING ROUTES */}
-      <Route path="/" element={<LayoutWrapper currentPageName="Home"><Pages.Home /></LayoutWrapper>} />
+      {/* PUBLIC LANDING & APP ROUTES */}
+      <Route path="/" element={<LayoutWrapper currentPageName="LandingPage"><Pages.LandingPage /></LayoutWrapper>} />
       <Route path="/Home" element={<LayoutWrapper currentPageName="Home"><Pages.Home /></LayoutWrapper>} />
       <Route path="/MapView" element={<LayoutWrapper currentPageName="MapView"><Pages.MapView /></LayoutWrapper>} />
       <Route path="/Notifications" element={<LayoutWrapper currentPageName="Notifications"><Pages.Notifications /></LayoutWrapper>} />
@@ -61,7 +60,7 @@ const AuthenticatedApp = () => {
       <Route path="/IncidentDetail" element={<LayoutWrapper currentPageName="IncidentDetail"><Pages.IncidentDetail /></LayoutWrapper>} />
 
       {/* MARKETING & AUTH ROUTES */}
-      <Route path="/LandingPage" element={<LayoutWrapper currentPageName="LandingPage"><Pages.LandingPage /></LayoutWrapper>} />
+      <Route path="/LandingPage" element={<Navigate to="/" replace />} />
       <Route path="/Platform" element={<LayoutWrapper currentPageName="Platform"><Pages.Platform /></LayoutWrapper>} />
       <Route path="/Manifesto" element={<LayoutWrapper currentPageName="Manifesto"><Pages.Manifesto /></LayoutWrapper>} />
       <Route path="/Contact" element={<LayoutWrapper currentPageName="Contact"><Pages.Contact /></LayoutWrapper>} />

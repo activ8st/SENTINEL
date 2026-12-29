@@ -3,9 +3,16 @@ import { AlertTriangle, CloudLightning, Activity } from 'lucide-react';
 import GlobalFooter from '@/components/ui/GlobalFooter';
 import MarketingNavbar from '@/components/ui/MarketingNavbar';
 import { useLanguageTheme } from '@/context/LanguageThemeContext';
+import { usePageSeo } from '@/lib/seo';
 
 export default function Manifesto() {
   const { t } = useLanguageTheme();
+
+  usePageSeo({
+    title: 'Trasparenza ed etica — Sentinel',
+    description: 'I principi di Sentinel: fonti consultabili, verifica trasparente, moderazione delle segnalazioni, privacy e chiari limiti del servizio informativo.',
+    path: '/Manifesto',
+  });
 
   useEffect(() => {
     window.scrollTo(0, 0);

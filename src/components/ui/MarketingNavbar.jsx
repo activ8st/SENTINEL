@@ -19,7 +19,17 @@ export default function MarketingNavbar({ onOpenWaitlist }) {
   const handleDownloadClick = () => {
     trackEvent('cta_click', { location: 'navbar_download' });
     setMobileMenuOpen(false);
-    navigate('/Platform');
+    navigate('/Home');
+  };
+
+  const handleSolutionsClick = (event) => {
+    trackEvent('nav_click', { destination: 'solutions' });
+    if (location.pathname === '/' || location.pathname === '/LandingPage') {
+      event.preventDefault();
+      document.getElementById('soluzioni')?.scrollIntoView({ behavior: 'smooth' });
+      window.history.replaceState(null, '', '/#soluzioni');
+    }
+    setMobileMenuOpen(false);
   };
 
   return (
@@ -28,7 +38,7 @@ export default function MarketingNavbar({ onOpenWaitlist }) {
         
         {/* Logo */}
         <Link 
-          to="/LandingPage" 
+          to="/" 
           className="flex items-center gap-2.5 hover:opacity-90 transition-opacity"
           onClick={() => {
             setMobileMenuOpen(false);
@@ -41,7 +51,8 @@ export default function MarketingNavbar({ onOpenWaitlist }) {
         
         {/* Desktop Navigation Links */}
         <div className="hidden md:flex items-center gap-8 text-sm font-medium">
-          <Link to="/LandingPage" className={getLinkClass('/LandingPage')}>{t('nav_home')}</Link>
+          <Link to="/" className={getLinkClass('/')}>{t('nav_home')}</Link>
+          <a href="/#soluzioni" onClick={handleSolutionsClick} className={getLinkClass('/#soluzioni')}>{t('nav_solutions')}</a>
           <Link to="/Platform" className={getLinkClass('/Platform')}>{t('nav_features')}</Link>
           <Link to="/Manifesto" className={getLinkClass('/Manifesto')}>{t('nav_manifesto')}</Link>
           <Link to="/Contact" className={getLinkClass('/Contact')}>{t('nav_contact')}</Link>
@@ -100,13 +111,22 @@ export default function MarketingNavbar({ onOpenWaitlist }) {
         <div className="md:hidden border-t border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#080c0a]/98 backdrop-blur-3xl px-6 py-6 space-y-5 animate-in slide-in-from-top duration-300 shadow-2xl">
           <div className="flex flex-col space-y-4 text-base font-semibold">
             <Link 
-              to="/LandingPage" 
-              className={`flex items-center justify-between py-2 border-b border-black/5 dark:border-white/5 ${getLinkClass('/LandingPage')}`}
+              to="/" 
+              className={`flex items-center justify-between py-2 border-b border-black/5 dark:border-white/5 ${getLinkClass('/')}`}
               onClick={() => setMobileMenuOpen(false)}
             >
               <span>{t('nav_home')}</span>
               <ArrowRight className="w-4 h-4 opacity-50" />
             </Link>
+
+            <a
+              href="/#soluzioni"
+              className={`flex items-center justify-between py-2 border-b border-black/5 dark:border-white/5 ${getLinkClass('/#soluzioni')}`}
+              onClick={handleSolutionsClick}
+            >
+              <span>{t('nav_solutions')}</span>
+              <ArrowRight className="w-4 h-4 opacity-50" />
+            </a>
 
             <Link 
               to="/Platform" 

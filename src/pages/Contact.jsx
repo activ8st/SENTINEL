@@ -1,23 +1,54 @@
 import React, { useEffect, useState } from 'react';
 import { Mail, MapPin, Send, ShieldCheck } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import GlobalFooter from '@/components/ui/GlobalFooter';
 import MarketingNavbar from '@/components/ui/MarketingNavbar';
 import { useLanguageTheme } from '@/context/LanguageThemeContext';
 import { toast } from 'sonner';
 import emailjs from '@emailjs/browser';
 import { createAutoresponderHtml } from '@/lib/emailService';
+import { usePageSeo } from '@/lib/seo';
+
+const REQUEST_TYPE_LABELS = {
+  azienda: 'Azienda / attività',
+  ente: 'Ente pubblico / amministrazione',
+  privato: 'Privato / cittadino',
+};
+
+const normalizeRequestType = (value) => {
+  const normalized = String(value || '').toLowerCase();
+  if (['azienda', 'business', 'company'].includes(normalized)) return 'azienda';
+  if (['ente', 'comune', 'pa', 'pubblica', 'amministrazione'].includes(normalized)) return 'ente';
+  return 'privato';
+};
 
 export default function Contact() {
   const { t } = useLanguageTheme();
+  const [searchParams] = useSearchParams();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [requestType, setRequestType] = useState(() => normalizeRequestType(searchParams.get('tipo')));
+  const [city, setCity] = useState(() => searchParams.get('citta') || '');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  usePageSeo({
+    title: 'Contatti e demo — Sentinel | Aziende, enti pubblici e privati',
+    description: 'Contatta Sentinel per una demo dedicata ad aziende o enti pubblici, per collaborazioni o per informazioni sulla piattaforma di consapevolezza territoriale.',
+    path: '/Contact',
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  useEffect(() => {
+    const requestedType = searchParams.get('tipo');
+    if (requestedType) setRequestType(normalizeRequestType(requestedType));
+    const requestedCity = searchParams.get('citta');
+    if (requestedCity) setCity(requestedCity);
+  }, [searchParams]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -28,9 +59,20 @@ export default function Contact() {
 
     setLoading(true);
 
+    const requestLabel = REQUEST_TYPE_LABELS[requestType] || REQUEST_TYPE_LABELS.privato;
+    const trimmedCity = city.trim();
+    const leadMessage = [
+      `Tipo richiesta: ${requestLabel}`,
+      trimmedCity ? `Città/Provincia: ${trimmedCity}` : null,
+      '',
+      message,
+    ].filter((line) => line !== null).join('\n');
+
     const formData = {
       name,
       email,
+      request_type: requestLabel,
+      city: trimmedCity,
       message,
       submitted_at: new Date().toISOString(),
       source: 'Sentinel Contact Page'
@@ -61,7 +103,10 @@ export default function Contact() {
             user_email: email,
             email: email,
             to_email: email,
-            message: message,
+            request_type: requestLabel,
+            city: trimmedCity,
+            subject: `[Sentinel Lead] ${requestLabel}${trimmedCity ? ` - ${trimmedCity}` : ''}`,
+            message: leadMessage,
             admin_email: 'sentinelappsecurity@gmail.com',
             autoresponder_html: createAutoresponderHtml(name, message),
           },
@@ -82,10 +127,12 @@ export default function Contact() {
           access_key: web3formsKey,
           name,
           email,
-          message,
+          request_type: requestLabel,
+          city: trimmedCity,
+          message: leadMessage,
           replyto: email,
           from_name: 'Sentinel Network Security',
-          subject: `[Sentinel Lead] ${name} (${email})`,
+          subject: `[Sentinel Lead] ${requestLabel} - ${name}${trimmedCity ? ` (${trimmedCity})` : ''}`,
           botcheck: false,
         })
       });
@@ -138,8 +185,9 @@ export default function Contact() {
                     </div>
 
                     <div className="flex flex-col gap-2">
-                      <label className="text-xs font-bold text-gray-700 dark:text-white/70">{t('contact_label_email', 'Indirizzo Email')}</label>
+                      <label htmlFor="contact-email" className="text-xs font-bold text-gray-700 dark:text-white/70">{t('contact_label_email', 'Indirizzo Email')}</label>
                       <input 
+                        id="contact-email"
                         type="email" 
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -149,9 +197,43 @@ export default function Contact() {
                       />
                     </div>
 
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                      <div className="flex flex-col gap-2">
+                        <label htmlFor="contact-request-type" className="text-xs font-bold text-gray-700 dark:text-white/70">
+                          {t('contact_label_type', 'Tipo di richiesta')}
+                        </label>
+                        <select
+                          id="contact-request-type"
+                          value={requestType}
+                          onChange={(e) => setRequestType(e.target.value)}
+                          className="bg-gray-100 dark:bg-[#050505] border border-gray-300 dark:border-white/15 rounded-xl px-4 py-3.5 text-gray-900 dark:text-white text-sm focus:outline-none focus:border-[#10b981] transition-colors"
+                        >
+                          <option value="azienda">{t('contact_type_azienda', 'Azienda / attività')}</option>
+                          <option value="ente">{t('contact_type_ente', 'Ente pubblico / amministrazione')}</option>
+                          <option value="privato">{t('contact_type_privato', 'Privato / cittadino')}</option>
+                        </select>
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        <label htmlFor="contact-city" className="text-xs font-bold text-gray-700 dark:text-white/70">
+                          {t('contact_label_city', 'Città / Provincia')}
+                        </label>
+                        <input
+                          id="contact-city"
+                          type="text"
+                          value={city}
+                          onChange={(e) => setCity(e.target.value)}
+                          className="bg-gray-100 dark:bg-[#050505] border border-gray-300 dark:border-white/15 rounded-xl px-4 py-3.5 text-gray-900 dark:text-white text-sm focus:outline-none focus:border-[#10b981] transition-colors"
+                          placeholder={t('contact_city_placeholder', 'Es. Verona (VR)')}
+                          required={requestType !== 'privato'}
+                        />
+                      </div>
+                    </div>
+
                     <div className="flex flex-col gap-2">
-                      <label className="text-xs font-bold text-gray-700 dark:text-white/70">Messaggio / Richiesta</label>
+                      <label htmlFor="contact-message" className="text-xs font-bold text-gray-700 dark:text-white/70">Messaggio / Richiesta</label>
                       <textarea 
+                        id="contact-message"
                         rows={4}
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
@@ -203,8 +285,8 @@ export default function Contact() {
                   <Mail className="w-6 h-6" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-lg text-gray-900 dark:text-white">Email Ufficiale</h4>
-                  <p className="text-sm text-gray-600 dark:text-white/60 mt-1">supporto@sentinel-app.it</p>
+                  <h4 className="font-bold text-lg text-gray-900 dark:text-white">Email di contatto</h4>
+                  <p className="text-sm text-gray-600 dark:text-white/60 mt-1">sentinelappsecurity@gmail.com</p>
                   <p className="text-xs text-gray-500 dark:text-white/40 mt-0.5">Risposta garantita entro 24h lavorative</p>
                 </div>
               </div>
@@ -214,15 +296,16 @@ export default function Contact() {
                   <MapPin className="w-6 h-6" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-lg text-gray-900 dark:text-white">Sede Operativa Network</h4>
-                  <p className="text-sm text-gray-600 dark:text-white/60 mt-1">Milano Innovation District (MIND), Italia</p>
+                  <h4 className="font-bold text-lg text-gray-900 dark:text-white">Copertura</h4>
+                  <p className="text-sm text-gray-600 dark:text-white/60 mt-1">Italia · Piattaforma digitale</p>
+                  <p className="text-xs text-gray-500 dark:text-white/40 mt-0.5">Radar eventi e allerte di zona, con fonti consultabili</p>
                 </div>
               </div>
 
               <div className="p-6 rounded-2xl bg-white dark:bg-[#0c0c0c] border border-gray-200 dark:border-white/10 shadow-lg">
-                <h4 className="font-bold text-gray-900 dark:text-white mb-2 text-sm">Sei un Ente Pubblico o Giornalista?</h4>
+                <h4 className="font-bold text-gray-900 dark:text-white mb-2 text-sm">Aziende, enti pubblici o stampa?</h4>
                 <p className="text-xs text-gray-600 dark:text-white/60 leading-relaxed">
-                  Per partnership istituzionali, integrazioni API di monitoraggio o richieste stampa, specifica l'organizzazione nell'oggetto del messaggio.
+                  Seleziona il tipo di richiesta e indica la città o l'organizzazione di riferimento. Per partnership istituzionali, integrazioni API o richieste stampa, aggiungi i dettagli nel messaggio.
                 </p>
               </div>
             </div>

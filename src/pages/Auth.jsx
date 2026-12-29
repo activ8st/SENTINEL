@@ -201,11 +201,11 @@ export default function Auth() {
       {/* Header */}
       <nav className="w-full border-b border-white/10 shrink-0">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-          <Link to="/LandingPage" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+          <Link to="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
             <ShieldAlert className="w-6 h-6 text-[#10b981]" />
             <span className="text-2xl font-bold tracking-tight">Sentinel</span>
           </Link>
-          <Link to="/LandingPage" className="text-sm font-bold text-white/50 hover:text-white transition-colors">
+          <Link to="/" className="text-sm font-bold text-white/50 hover:text-white transition-colors">
             Torna alla Home
           </Link>
         </div>

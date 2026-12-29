@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
-import { ShieldCheck, Map, BellRing, Users, ArrowRight, Lock, Eye, ChevronDown, Compass, Navigation, AlertTriangle, CheckCircle, Info, ShieldAlert, FileText, Layers, Ban } from 'lucide-react';
+import { ShieldCheck, Map, BellRing, Users, ArrowRight, Lock, Eye, ChevronDown, Compass, Navigation, AlertTriangle, CheckCircle, Info, ShieldAlert, FileText, Layers, Ban, Building2, Briefcase, Check } from 'lucide-react';
 import GlobalFooter from '@/components/ui/GlobalFooter';
 import MarketingNavbar from '@/components/ui/MarketingNavbar';
 import FeatureModal from '@/components/ui/FeatureModal';
@@ -7,6 +7,7 @@ import DualIPhoneHeroMockup from '@/components/ui/DualIPhoneHeroMockup';
 import { useLanguageTheme } from '@/context/LanguageThemeContext';
 import { trackEvent, initScrollDepthTracking } from '@/lib/analytics';
 import { Link, useNavigate } from 'react-router-dom';
+import { usePageSeo } from '@/lib/seo';
 
 const ItalyMapModal = lazy(() => import('@/components/ui/ItalyMapModal'));
 
@@ -19,11 +20,25 @@ export default function LandingPage() {
   const [openFaqIndex, setOpenFaqIndex] = useState(null);
   const [showStickyBar, setShowStickyBar] = useState(false);
 
-  useEffect(() => {
-    document.title = lang === 'it' 
-      ? "Sentinel — Informazioni locali trasparenti e verificate" 
-      : "Sentinel — Transparent & Verified Local Information";
+  usePageSeo({
+    title: lang === 'it'
+      ? 'Sentinel — Radar eventi in tempo reale e consapevolezza territoriale in Italia'
+      : 'Sentinel — Live local incident radar and territorial awareness across Italy',
+    description: lang === 'it'
+      ? 'Sentinel è la piattaforma italiana di consapevolezza territoriale: mappa 3D interattiva, feed di eventi locali e allerte di zona con fonti verificabili. Soluzioni per cittadini, aziende ed enti.'
+      : 'Sentinel is the Italian territorial awareness platform: interactive 3D map, local event feed and area alerts with consultable sources. For citizens, businesses and public bodies.',
+    path: '/',
+  });
 
+  useEffect(() => {
+    if (window.location.hash !== '#soluzioni') return undefined;
+    const timer = window.setTimeout(() => {
+      document.getElementById('soluzioni')?.scrollIntoView({ behavior: 'smooth' });
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     // Track page view and scroll depth
     trackEvent('page_view', { page: 'LandingPage', lang });
     const cleanupScroll = initScrollDepthTracking();
@@ -114,7 +129,8 @@ export default function LandingPage() {
                 {/* CTAs */}
                 <div className="flex flex-wrap items-center gap-4 w-full sm:w-auto">
                   <Link 
-                    to="/Platform"
+                    to="/Home"
+                    onClick={() => trackEvent('cta_click', { location: 'hero_open_map' })}
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-[#10b981] hover:bg-[#059669] text-black px-9 py-4 rounded-full font-bold text-lg transition-all hover:scale-105 shadow-[0_0_30px_rgba(16,185,129,0.3)]"
                   >
                     <Map className="w-5 h-5" />
@@ -234,8 +250,83 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* 4b. SEZIONE SOLUZIONI AZIENDE ED ENTI */}
+        <section id="soluzioni" className="py-24 bg-slate-100 dark:bg-[#0a0a0a] border-b border-slate-200 dark:border-white/10 scroll-mt-24">
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="text-center max-w-3xl mx-auto mb-14">
+              <div className="text-[#10b981] font-bold tracking-widest uppercase text-xs mb-3">{t('sol_tag')}</div>
+              <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight mb-4 text-slate-900 dark:text-white">
+                {t('sol_title')}
+              </h2>
+              <p className="text-base md:text-lg text-slate-600 dark:text-white/70 font-normal leading-relaxed">
+                {t('sol_sub')}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Aziende */}
+              <div className="p-8 md:p-10 rounded-3xl bg-white dark:bg-[#0c0c0c] border border-slate-200 dark:border-white/10 shadow-lg flex flex-col">
+                <div className="w-12 h-12 rounded-2xl bg-[#10b981]/15 text-[#10b981] flex items-center justify-center mb-6">
+                  <Briefcase className="w-6 h-6" />
+                </div>
+                <h3 className="text-2xl font-bold mb-3 text-slate-900 dark:text-white">{t('sol_biz_title')}</h3>
+                <p className="text-sm text-slate-600 dark:text-white/60 font-normal leading-relaxed mb-6">
+                  {t('sol_biz_text')}
+                </p>
+                <ul className="space-y-3 mb-8">
+                  {[t('sol_biz_point_1'), t('sol_biz_point_2'), t('sol_biz_point_3')].map((point) => (
+                    <li key={point} className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-white/80">
+                      <Check className="w-4 h-4 text-[#10b981] shrink-0 mt-0.5" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  to="/Contact?tipo=azienda"
+                  onClick={() => trackEvent('cta_click', { location: 'soluzioni_aziende' })}
+                  className="mt-auto inline-flex items-center justify-center gap-2 bg-[#10b981] hover:bg-[#059669] text-black px-6 py-3.5 rounded-full font-bold text-sm transition-all hover:scale-[1.02] shadow-[0_0_24px_rgba(16,185,129,0.25)]"
+                >
+                  {t('sol_cta')}
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+
+              {/* Enti */}
+              <div className="p-8 md:p-10 rounded-3xl bg-white dark:bg-[#0c0c0c] border border-slate-200 dark:border-white/10 shadow-lg flex flex-col">
+                <div className="w-12 h-12 rounded-2xl bg-blue-500/15 text-blue-500 flex items-center justify-center mb-6">
+                  <Building2 className="w-6 h-6" />
+                </div>
+                <h3 className="text-2xl font-bold mb-3 text-slate-900 dark:text-white">{t('sol_ent_title')}</h3>
+                <p className="text-sm text-slate-600 dark:text-white/60 font-normal leading-relaxed mb-6">
+                  {t('sol_ent_text')}
+                </p>
+                <ul className="space-y-3 mb-8">
+                  {[t('sol_ent_point_1'), t('sol_ent_point_2'), t('sol_ent_point_3')].map((point) => (
+                    <li key={point} className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-white/80">
+                      <Check className="w-4 h-4 text-[#10b981] shrink-0 mt-0.5" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  to="/Contact?tipo=ente"
+                  onClick={() => trackEvent('cta_click', { location: 'soluzioni_enti' })}
+                  className="mt-auto inline-flex items-center justify-center gap-2 bg-slate-900 dark:bg-white text-white dark:text-black hover:bg-slate-800 dark:hover:bg-slate-100 px-6 py-3.5 rounded-full font-bold text-sm transition-all hover:scale-[1.02]"
+                >
+                  {t('sol_cta')}
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+
+            <p className="mt-6 text-center text-xs text-slate-500 dark:text-white/45 max-w-2xl mx-auto leading-relaxed">
+              {t('sol_note')}
+            </p>
+          </div>
+        </section>
+
         {/* 5. SEZIONE COSA MOSTRA */}
-        <section className="py-24 bg-slate-100 dark:bg-[#0a0a0a] border-b border-slate-200 dark:border-white/10">
+        <section className="py-24 border-b border-slate-200 dark:border-white/10">
           <div className="max-w-7xl mx-auto px-6">
             
             <div className="max-w-3xl mb-16">
@@ -505,7 +596,8 @@ export default function LandingPage() {
               {t('final_sub')}
             </p>
             <Link 
-              to="/Platform"
+              to="/Home"
+              onClick={() => trackEvent('cta_click', { location: 'final_open_map' })}
               className="inline-flex items-center gap-3 bg-[#10b981] hover:bg-[#059669] text-black px-12 py-5 rounded-full font-bold text-xl transition-all hover:scale-105 shadow-[0_0_40px_rgba(16,185,129,0.3)]"
             >
               {t('final_cta')}
@@ -536,7 +628,7 @@ export default function LandingPage() {
           </div>
 
           <Link
-            to="/Platform"
+            to="/Home"
             className="flex items-center gap-2 bg-[#10b981] text-black px-5 py-2.5 rounded-full font-bold text-xs shadow-lg"
           >
             <Map className="w-3.5 h-3.5" />

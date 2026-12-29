@@ -7,6 +7,7 @@ import IncidentMap from '@/components/incidents/IncidentMap';
 import IncidentCard from '@/components/incidents/IncidentCard';
 import { getPersistentIncidents } from '@/lib/liveSyncEngine';
 import { useLanguageTheme } from '@/context/LanguageThemeContext';
+import { usePageSeo } from '@/lib/seo';
 
 class MapErrorBoundary extends Component {
   constructor(props) {
@@ -66,6 +67,14 @@ export default function Platform() {
   const { t, lang } = useLanguageTheme();
   const isEn = lang === 'en';
   const [selectedIncident, setSelectedIncident] = useState(null);
+
+  usePageSeo({
+    title: isEn ? 'Platform — Sentinel | Live local event map across Italy' : 'Piattaforma — Sentinel | Mappa eventi locali in tutta Italia',
+    description: isEn
+      ? 'Discover Sentinel: interactive 3D map, verified local updates, area alerts and community reports across Italy.'
+      : 'Scopri Sentinel: mappa 3D interattiva, aggiornamenti locali con fonti consultabili, allerte di zona e segnalazioni moderate in tutta Italia.',
+    path: '/Platform',
+  });
 
   useEffect(() => {
     window.scrollTo(0, 0);

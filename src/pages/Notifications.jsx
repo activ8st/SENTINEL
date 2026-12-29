@@ -177,7 +177,7 @@ export default function Notifications() {
       <div className="sticky top-0 z-40 bg-white/90 dark:bg-[#09090b]/90 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 shadow-xs">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link to="/LandingPage" className="hover:opacity-80 transition-opacity shrink-0">
+            <Link to="/" className="hover:opacity-80 transition-opacity shrink-0">
               <img src="/logo.svg" alt="Sentinel Logo" className="w-8 h-8 rounded-xl object-cover" />
             </Link>
             <div>

@@ -1,0 +1,26 @@
+# Sentinel
+
+> Sentinel è una piattaforma italiana di consapevolezza territoriale: mappa 3D interattiva, feed di eventi locali e allerte di zona con fonti consultabili e stato di verifica. Copre tutta Italia.
+
+## Pagine principali
+
+- [Home](https://sentinel-italy.vercel.app/): presentazione di Sentinel, funzionalità, domande frequenti e richiesta demo per aziende ed enti.
+- [Piattaforma](https://sentinel-italy.vercel.app/Platform): panoramica della piattaforma e della mappa live.
+- [Trasparenza & Etica](https://sentinel-italy.vercel.app/Manifesto): principi editoriali, moderazione, privacy e limiti del progetto.
+- [Contatti](https://sentinel-italy.vercel.app/Contact): modulo per aziende, enti pubblici, stampa e privati.
+- [App live](https://sentinel-italy.vercel.app/Home): feed eventi e mappa interattiva.
+
+## Fatti chiave
+
+- Cos'è: strumento informativo per consultare eventi e aggiornamenti locali con fonte, data e stato di verifica.
+- Copertura: Italia.
+- Cosa mostra: eventi da fonti pubbliche e segnalazioni della community moderate; mappa con marker precisi o approssimativi (livello comunale).
+- Filtri: categoria, finestra temporale fino a 14 giorni, raggio GPS opzionale.
+- Utenti: cittadini, pendolari, aziende con sedi/cantieri/mezzi, Comuni ed enti.
+- Costo: accesso informativo di base gratuito; soluzioni e demo per aziende ed enti su richiesta.
+
+## Cosa non è
+
+- Non è un servizio di emergenza e non sostituisce il 112, il 115, il 118, le forze dell'ordine o la Protezione Civile.
+- Non garantisce che un percorso sia sicuro e non certifica automaticamente la verità di una segnalazione.
+- Non identifica automaticamente persone coinvolte in un evento.

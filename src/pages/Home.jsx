@@ -7,6 +7,7 @@ import ReportIncidentModal from '@/components/incidents/ReportIncidentModal';
 import { syncSentinelFeedsPermanently, getPersistentIncidents } from '@/lib/liveSyncEngine';
 import { loadAreaFilter, subscribeAreaFilter } from '@/lib/areaFilter';
 import { filterIncidents, DEFAULT_INCIDENT_FILTER_HOURS } from '@/lib/incidentFilters';
+import { usePageSeo } from '@/lib/seo';
 
 const DEFAULT_LOC = { lat: 45.4642, lng: 9.1900 };
 
@@ -38,6 +39,12 @@ const GEOLOCATION_OPTIONS = {
 };
 
 export default function Home() {
+  usePageSeo({
+    title: 'App live — Sentinel | Mappa e feed eventi in Italia',
+    description: 'Consulta il feed degli eventi locali e la mappa interattiva di Sentinel in tutta Italia, con fonti consultabili e stato di verifica.',
+    path: '/Home',
+  });
+
   const [userLocation, setUserLocation] = useState(DEFAULT_LOC);
   const [hasUserLocation, setHasUserLocation] = useState(false);
   const [locationStatus, setLocationStatus] = useState('idle');

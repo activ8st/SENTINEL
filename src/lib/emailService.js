@@ -86,7 +86,7 @@ export const createAutoresponderHtml = (name, message) => `
                 Sentinel Italy Security Network &copy; ${new Date().getFullYear()}
               </p>
               <p style="margin:0; font-size:11px; color:rgba(255,255,255,0.3); line-height:1.5;">
-                Milano Innovation District (MIND), Italia · <a href="https://sentinel-italy.vercel.app/" style="color:#10b981; text-decoration:none;">sentinel-italy.vercel.app</a>
+                Italia · Copertura nazionale · <a href="https://sentinel-italy.vercel.app/" style="color:#10b981; text-decoration:none;">sentinel-italy.vercel.app</a>
               </p>
             </td>
           </tr>

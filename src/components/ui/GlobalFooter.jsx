@@ -38,7 +38,7 @@ export default function GlobalFooter() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-16">
           {/* Brand Col */}
           <div className="md:col-span-2">
-            <Link to="/LandingPage" className="flex items-center gap-2.5 mb-4">
+            <Link to="/" className="flex items-center gap-2.5 mb-4">
               <img src="/logo.svg" alt="Sentinel Logo" className="w-8 h-8 rounded-xl object-cover" />
               <span className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Sentinel</span>
             </Link>
@@ -120,7 +120,7 @@ export default function GlobalFooter() {
           <div>
             <h4 className="text-[#10b981] font-bold text-xs uppercase tracking-widest mb-4">{t('footer_col_platform')}</h4>
             <ul className="space-y-3 text-sm text-gray-600 dark:text-white/60 font-light">
-              <li><Link to="/LandingPage" className="hover:text-gray-900 dark:hover:text-white transition-colors">{t('nav_home')}</Link></li>
+              <li><Link to="/" className="hover:text-gray-900 dark:hover:text-white transition-colors">{t('nav_home')}</Link></li>
               <li><Link to="/Platform" className="hover:text-gray-900 dark:hover:text-white transition-colors">{t('nav_features')}</Link></li>
               <li><Link to="/Manifesto" className="hover:text-gray-900 dark:hover:text-white transition-colors">{t('nav_manifesto')}</Link></li>
               <li><Link to="/Contact" className="hover:text-gray-900 dark:hover:text-white transition-colors">{t('nav_contact')}</Link></li>

@@ -15,22 +15,24 @@
     
     <!-- SEO & Meta Tags -->
     <meta name="google-site-verification" content="google278e56a581a0f5a8" />
-    <title>Sentinel — Consapevolezza Territoriale Locale & Mappa Eventi 3D</title>
-    <meta name="description" content="Sentinel è la piattaforma di consapevolezza territoriale locale. Mappa 3D, notifiche di zona in tempo reale e aggiornamenti per Cesena, Forlì-Cesena e l'Emilia-Romagna." />
-    <meta name="keywords" content="Sentinel, Sentinel Cesena, Sentinel App, consapevolezza territoriale, informazione locale, Cesena, Forlì-Cesena, Emilia-Romagna" />
+    <title>Sentinel — Radar eventi in tempo reale e consapevolezza territoriale in Italia</title>
+    <meta name="description" content="Sentinel è la piattaforma italiana di consapevolezza territoriale: mappa 3D interattiva, feed di eventi locali e allerte di zona con fonti verificabili. Copertura nazionale per cittadini, aziende ed enti." />
+    <meta name="keywords" content="Sentinel, radar eventi Italia, mappa eventi in tempo reale, allerte locali, consapevolezza territoriale, sicurezza territoriale, monitoraggio territorio, notizie locali verificate" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="it_IT" />
+    <meta property="og:site_name" content="Sentinel" />
     <meta property="og:url" content="https://sentinel-italy.vercel.app/" />
-    <meta property="og:title" content="Sentinel — Consapevolezza Territoriale Locale" />
-    <meta property="og:description" content="Piattaforma di consapevolezza territoriale locale. Mappa 3D e notizie di zona per il territorio di Cesena e l'Emilia-Romagna." />
+    <meta property="og:title" content="Sentinel — Radar eventi e consapevolezza territoriale in Italia" />
+    <meta property="og:description" content="Mappa 3D, feed di eventi locali e allerte di zona con fonti consultabili in tutta Italia. Uno strumento informativo, non un servizio di emergenza." />
     <meta property="og:image" content="https://sentinel-italy.vercel.app/sentinel_hero_map.png" />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://sentinel-italy.vercel.app/" />
-    <meta name="twitter:title" content="Sentinel — Consapevolezza Territoriale Locale" />
-    <meta name="twitter:description" content="Mappa 3D e notifiche di zona per Cesena ed il territorio circostante." />
+    <meta name="twitter:title" content="Sentinel — Radar eventi e consapevolezza territoriale in Italia" />
+    <meta name="twitter:description" content="Mappa 3D, feed di eventi locali e allerte di zona con fonti consultabili in tutta Italia." />
     <meta name="twitter:image" content="https://sentinel-italy.vercel.app/sentinel_hero_map.png" />
 
     <!-- Schema.org JSON-LD -->
@@ -38,22 +40,117 @@
     [
       {
         "@context": "https://schema.org",
+        "@type": "Organization",
+        "@id": "https://sentinel-italy.vercel.app/#organization",
+        "name": "Sentinel",
+        "url": "https://sentinel-italy.vercel.app/",
+        "logo": "https://sentinel-italy.vercel.app/logo.png",
+        "description": "Piattaforma italiana di consapevolezza territoriale e monitoraggio informativo di eventi locali."
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "@id": "https://sentinel-italy.vercel.app/#website",
+        "name": "Sentinel",
+        "url": "https://sentinel-italy.vercel.app/",
+        "inLanguage": "it-IT",
+        "publisher": { "@id": "https://sentinel-italy.vercel.app/#organization" }
+      },
+      {
+        "@context": "https://schema.org",
         "@type": "SoftwareApplication",
+        "@id": "https://sentinel-italy.vercel.app/#app",
         "name": "Sentinel",
         "alternateName": ["Sentinel App", "Sentinel Local Radar"],
         "applicationCategory": "SafetyApplication",
-        "operatingSystem": "iOS, Android, Web",
+        "operatingSystem": "Web, iOS, Android",
         "url": "https://sentinel-italy.vercel.app/",
+        "publisher": { "@id": "https://sentinel-italy.vercel.app/#organization" },
         "offers": {
           "@type": "Offer",
           "price": "0",
-          "priceCurrency": "EUR"
+          "priceCurrency": "EUR",
+          "description": "Accesso informativo gratuito alla mappa e al feed eventi."
         },
-        "description": "Piattaforma di consapevolezza territoriale locale per Cesena, Forlì-Cesena e l'Emilia-Romagna.",
-        "areaServed": [
-          { "@type": "City", "name": "Cesena" },
-          { "@type": "City", "name": "Forlì" },
-          { "@type": "AdministrativeArea", "name": "Emilia-Romagna" }
+        "description": "Piattaforma italiana di consapevolezza territoriale con mappa 3D interattiva, feed di eventi locali, allerte di zona e fonti consultabili. Copre tutta Italia.",
+        "areaServed": {
+          "@type": "Country",
+          "name": "Italia"
+        },
+        "featureList": [
+          "Mappa 3D interattiva con clustering ed eventi approssimativi o precisi",
+          "Feed di eventi locali aggiornato con fonti e stato di verifica",
+          "Allerte di zona e filtri per raggio, categoria e finestra temporale fino a 14 giorni",
+          "Segnalazioni della community moderate"
+        ]
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        "@id": "https://sentinel-italy.vercel.app/#service-business",
+        "name": "Monitoraggio eventi e allerte territoriali per aziende",
+        "serviceType": "Monitoraggio territoriale e allerte di zona",
+        "provider": { "@id": "https://sentinel-italy.vercel.app/#organization" },
+        "areaServed": { "@type": "Country", "name": "Italia" },
+        "description": "Dashboard e allerte per sedi, cantieri e mezzi di aziende e attività locali, con eventi e fonti consultabili.",
+        "url": "https://sentinel-italy.vercel.app/Contact?tipo=azienda"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        "@id": "https://sentinel-italy.vercel.app/#service-entities",
+        "name": "Radar territoriale informativo per Comuni ed enti",
+        "serviceType": "Radar territoriale informativo",
+        "provider": { "@id": "https://sentinel-italy.vercel.app/#organization" },
+        "areaServed": { "@type": "Country", "name": "Italia" },
+        "description": "Strumento informativo per Comuni, Unioni dei Comuni ed enti: timeline eventi, mappa territoriale e fonti consultabili. Non sostituisce i sistemi di emergenza ufficiali.",
+        "url": "https://sentinel-italy.vercel.app/Contact?tipo=ente"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "@id": "https://sentinel-italy.vercel.app/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Sentinel dà informazioni ufficiali?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Solo i contenuti provenienti da canali istituzionali possono essere presentati come comunicazioni ufficiali. Le segnalazioni della community e le notizie di terzi restano distinte e indicano il proprio livello di verifica."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Posso usare Sentinel durante un’emergenza?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Puoi consultarlo come strumento informativo aggiuntivo, ma non al posto dei numeri di emergenza o delle istruzioni delle autorità. In caso di pericolo immediato chiama il 112."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Le segnalazioni degli utenti sono vere?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Una segnalazione è un’informazione da valutare, non una prova automatica. Sentinel mostra fonte, data e stato di verifica senza trasformare ogni contenuto in un’allerta."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Sentinel controlla la mia posizione?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "La raccolta della posizione avviene solo per funzionalità esplicitamente richieste, con informativa chiara e impostazioni coerenti con il consenso dell’utente."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Posso inviare foto o video?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Solo se questa funzione è disponibile e accompagnata da regole chiare su persone riprese, dati personali, copyright, conservazione, moderazione e rimozione dei contenuti."
+            }
+          }
         ]
       }
     ]

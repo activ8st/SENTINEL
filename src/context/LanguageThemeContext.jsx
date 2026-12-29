@@ -4,6 +4,7 @@ export const translations = {
   it: {
     // Navbar
     nav_home: "Home",
+    nav_solutions: "Soluzioni",
     nav_features: "Funzionalità",
     nav_manifesto: "Trasparenza & Etica",
     nav_contact: "Contatti",
@@ -39,6 +40,23 @@ export const translations = {
     dest_3_text: "Invia una segnalazione strutturata quando noti un problema o un cambiamento nel territorio. La segnalazione non viene considerata automaticamente un fatto accertato.",
     dest_4_title: "Per organizzazioni e amministrazioni",
     dest_4_text: "Un possibile spazio per raccogliere, organizzare e comunicare aggiornamenti territoriali, con fonti consultabili e livelli di verifica espliciti.",
+
+    // Sezione Soluzioni (aziende ed enti)
+    sol_tag: "Soluzioni per organizzazioni /",
+    sol_title: "Informazioni territoriali anche per aziende ed enti",
+    sol_sub: "Oltre alla mappa per i cittadini, Sentinel può diventare uno strumento di lavoro per chi gestisce sedi, cantieri, mezzi o territori.",
+    sol_biz_title: "Per aziende e attività",
+    sol_biz_text: "Tieni sotto controllo cosa succede intorno a sedi, cantieri, magazzini e mezzi. Un unico feed con fonti consultabili e allerte configurabili.",
+    sol_biz_point_1: "Allerte per zona su sedi, cantieri e mezzi",
+    sol_biz_point_2: "Dashboard unica con eventi e fonti consultabili",
+    sol_biz_point_3: "Report periodici su criticità e ricorrenze",
+    sol_ent_title: "Per Comuni ed enti",
+    sol_ent_text: "Uno strumento informativo di supporto per consultare e organizzare gli aggiornamenti territoriali, con livelli di verifica espliciti.",
+    sol_ent_point_1: "Radar territoriale con eventi e timeline",
+    sol_ent_point_2: "Fonti pubbliche, segnalazioni moderate e stato di verifica",
+    sol_ent_point_3: "Supporto alla comunicazione e al monitoraggio informativo",
+    sol_cta: "Richiedi una demo",
+    sol_note: "Operiamo su tutta Italia: Verona, Padova, Cesena e altre città. Sentinel è uno strumento informativo e non un servizio di emergenza.",
 
     // Sezione Cosa Mostra
     shows_tag: "Struttura dei Dati /",
@@ -158,11 +176,18 @@ export const translations = {
     contact_hero_sub: "Hai una domanda, un feedback sul progetto o vuoi proporre una collaborazione istituzionale? Scrivici direttamente.",
     contact_form_title: "Invia un Messaggio",
     contact_label_name: "Nome Completo",
-    contact_label_email: "Indirizzo Email"
+    contact_label_email: "Indirizzo Email",
+    contact_label_type: "Tipo di richiesta",
+    contact_type_azienda: "Azienda / attività",
+    contact_type_ente: "Ente pubblico / amministrazione",
+    contact_type_privato: "Privato / cittadino",
+    contact_label_city: "Città / Provincia",
+    contact_city_placeholder: "Es. Verona (VR)",
   },
   en: {
     // Navbar
     nav_home: "Home",
+    nav_solutions: "Solutions",
     nav_features: "Features",
     nav_manifesto: "Transparency & Ethics",
     nav_contact: "Contact",
@@ -198,6 +223,23 @@ export const translations = {
     dest_3_text: "Submit a structured report when you notice an issue or change in your neighborhood. Reports are not automatically considered verified facts.",
     dest_4_title: "For organizations & local authorities",
     dest_4_text: "A space to gather, organize, and communicate local updates with consultable sources and explicit verification levels.",
+
+    // Solutions section (businesses & public bodies)
+    sol_tag: "Solutions for organizations /",
+    sol_title: "Territorial information for businesses and public bodies too",
+    sol_sub: "Beyond the citizen map, Sentinel can become a working tool for teams managing sites, construction projects, fleets, or local areas.",
+    sol_biz_title: "For businesses & local activities",
+    sol_biz_text: "Keep an eye on what happens around your sites, construction projects, warehouses, and vehicles. One feed with consultable sources and configurable alerts.",
+    sol_biz_point_1: "Area alerts for sites, construction projects, and vehicles",
+    sol_biz_point_2: "Single dashboard with events and consultable sources",
+    sol_biz_point_3: "Periodic reports on issues and recurring patterns",
+    sol_ent_title: "For municipalities & public bodies",
+    sol_ent_text: "An informational support tool to consult and organize local updates, with explicit verification levels.",
+    sol_ent_point_1: "Local radar with events and timeline",
+    sol_ent_point_2: "Public sources, moderated reports, and verification status",
+    sol_ent_point_3: "Support for communication and informational monitoring",
+    sol_cta: "Request a demo",
+    sol_note: "We operate across Italy: Verona, Padova, Cesena, and other cities. Sentinel is an information tool, not an emergency service.",
 
     // What It Shows
     shows_tag: "Data Structure /",
@@ -317,7 +359,13 @@ export const translations = {
     contact_hero_sub: "Have a question, feedback on the project, or want to discuss an institutional partnership? Reach out directly.",
     contact_form_title: "Send a Message",
     contact_label_name: "Full Name",
-    contact_label_email: "Email Address"
+    contact_label_email: "Email Address",
+    contact_label_type: "Request type",
+    contact_type_azienda: "Business / activity",
+    contact_type_ente: "Public body / administration",
+    contact_type_privato: "Private individual / citizen",
+    contact_label_city: "City / Province",
+    contact_city_placeholder: "E.g. Verona (VR)",
   }
 };
 
