@@ -4,6 +4,7 @@ import GlobalFooter from '@/components/ui/GlobalFooter';
 import MarketingNavbar from '@/components/ui/MarketingNavbar';
 import { useLanguageTheme } from '@/context/LanguageThemeContext';
 import { usePageSeo } from '@/lib/seo';
+import { Link } from 'react-router-dom';
 
 export default function Manifesto() {
   const { t } = useLanguageTheme();
@@ -99,7 +100,7 @@ export default function Manifesto() {
                 <div className="mt-6 pt-6 border-t border-gray-200 dark:border-white/10 flex items-center justify-between flex-wrap gap-4">
                   <p className="text-sm font-bold text-gray-900 dark:text-white">Sentinel risponde con dati consultabili e stato di verifica esplicito.</p>
                   <Link 
-                    to="/Platform"
+                    to="/Home"
                     className="bg-[#10b981] hover:bg-[#059669] text-black font-bold px-6 py-3 rounded-full text-sm transition-all hover:scale-105 shadow-[0_0_20px_rgba(16,185,129,0.3)] inline-block text-center"
                   >
                     Apri la Mappa
